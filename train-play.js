@@ -35,6 +35,7 @@ function fail(text) {
   startAttempt();
   train.wrong++;
   if (train.wrong === 1) recordMiss(train.study, train.puzzle.id);
+  train.streak = 0;
   reveal(train.study, train.puzzle.id);
   save();
   renderProgress();
@@ -68,8 +69,12 @@ function success() {
   if (train.mode !== 'test') {
     const fresh = newlyEarned(before, badges(train.bank, train.study)),
       lvl = studyLevel(train.bank, train.study);
+    // Session streak: problems in a row solved without a wrong move or help.
+    train.streak = train.wrong === 0 && !train.assisted ? train.streak + 1 : 0;
     if (fresh.length) celebrate(fresh[0].icon, `Huy hiệu mới: ${fresh[0].name}`);
     else if (lvl.level > lvlBefore) celebrate('⬆️', `Lên cấp ${lvl.level} · ${lvl.title}`);
+    else if ([3, 5, 10, 20].includes(train.streak))
+      celebrate('🔥', `${train.streak} bài liên tiếp không sai!`);
   }
   if (train.mode === 'test')
     train.testResults.push({

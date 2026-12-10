@@ -18,7 +18,7 @@ export const $ = (id) => document.getElementById(id),
  *   index: number, puzzle: any, board: number[], history: string[], remaining: number,
  *   last: number, selected: number, hinted: number, busy: boolean, finished: boolean,
  *   wrong: number, assisted: boolean, attemptStarted: boolean, epoch: number,
- *   testResults: TestResult[], autoPlay: boolean, storageAvailable: boolean,
+ *   testResults: TestResult[], autoPlay: boolean, storageAvailable: boolean, streak: number,
  *   storageWritable: boolean, trace: TraceStep[], viewStep: number, hintLevel: number,
  *   startedAt: number
  * }} TrainState  bank items, the study record and the current puzzle are validated elsewhere.
@@ -46,6 +46,7 @@ export const train = {
   attemptStarted: false,
   epoch: 0,
   testResults: [],
+  streak: 0,
   autoPlay: false,
   storageAvailable: true,
   storageWritable: true,
