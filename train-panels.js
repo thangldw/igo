@@ -87,6 +87,32 @@ export function renderDaily(card, puzzle, done, onOpen) {
 }
 
 /**
+ * 12-week activity heatmap on the Today card.
+ * @param {HTMLElement} card @param {{ day: string, count: number, level: number }[][]} cols
+ */
+export function renderHeatmap(card, cols) {
+  const box = document.createElement('div');
+  box.className = 'heat';
+  const title = document.createElement('p');
+  title.className = 'heat-title';
+  const active = cols.flat().filter((c) => c.count > 0).length;
+  title.textContent = `12 tuần gần đây · ${active} ngày luyện`;
+  const grid = document.createElement('div');
+  grid.className = 'heat-grid';
+  grid.setAttribute('role', 'img');
+  grid.setAttribute('aria-label', `Lịch luyện 12 tuần: ${active} ngày có luyện`);
+  for (const col of cols)
+    for (const c of col) {
+      const i = document.createElement('i');
+      i.className = `l${c.level}`;
+      if (c.level >= 0) i.title = `${c.day}: ${c.count} bài`;
+      grid.append(i);
+    }
+  box.append(title, grid);
+  card.append(box);
+}
+
+/**
  * Short celebration toast for newly earned badges or a level-up. Confetti is skipped
  * when the reader prefers reduced motion.
  * @param {string} icon @param {string} text

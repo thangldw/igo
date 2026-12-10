@@ -127,3 +127,33 @@ export const dailyDone = (state, id, now = Date.now()) => {
   const r = state.records[id];
   return !!r && (r.lastCleanDay === isoDay(now) || r.revealedDay === isoDay(now));
 };
+
+/**
+ * Activity heatmap: `weeks` columns of 7 days (Mon..Sun) ending with the current week.
+ * Each cell is { day, count, level } with level 0..4 relative to the daily goal; future days have level -1.
+ * @param {StudyState} state @param {number} [now] @param {number} [weeks]
+ */
+export function heatGrid(state, now = Date.now(), weeks = 12) {
+  const goal = state.goal || 5;
+  const today = new Date(now);
+  const dow = (today.getDay() + 6) % 7; // Monday = 0
+  const start = new Date(
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate() - dow - 7 * (weeks - 1)
+  );
+  const cols = [];
+  for (let w = 0; w < weeks; w++) {
+    const col = [];
+    for (let d = 0; d < 7; d++) {
+      const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + w * 7 + d, 12);
+      const day = isoDay(date.getTime());
+      const count = state.activity?.[day] || 0;
+      const future = date.getTime() > now && day !== isoDay(now);
+      const level = future ? -1 : count === 0 ? 0 : Math.min(4, 1 + Math.floor((3 * count) / goal));
+      col.push({ day, count, level });
+    }
+    cols.push(col);
+  }
+  return cols;
+}

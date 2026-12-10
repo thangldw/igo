@@ -60,3 +60,17 @@ test("daily puzzle is stable within a day and tracked by today's records", async
   assert.equal(dailyDone(s, a.id, NOW), true);
   assert.equal(dailyDone(s, a.id, NOW + 2 * DAY), false);
 });
+
+test('heat grid ends with the current week and scales to the goal', async () => {
+  const { heatGrid } = await import('../achievements.js');
+  const s = freshStudy();
+  s.activity[isoDay(NOW)] = 5;
+  s.activity[isoDay(NOW - DAY)] = 1;
+  const cols = heatGrid(s, NOW, 12);
+  assert.equal(cols.length, 12);
+  assert.ok(cols.every((c) => c.length === 7));
+  const cells = cols.flat();
+  assert.equal(cells.find((c) => c.day === isoDay(NOW)).level, 4);
+  assert.equal(cells.find((c) => c.day === isoDay(NOW - DAY)).level, 1);
+  assert.equal(cells.find((c) => c.day === isoDay(NOW + DAY))?.level ?? -1, -1);
+});
