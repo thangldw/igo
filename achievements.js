@@ -157,3 +157,9 @@ export function heatGrid(state, now = Date.now(), weeks = 12) {
   }
   return cols;
 }
+
+/**
+ * True when this solve moved today's count from below the daily goal to at or above it.
+ * @param {number} before @param {number} after @param {number} goal
+ */
+export const reachedGoal = (before, after, goal) => before < goal && after >= goal;

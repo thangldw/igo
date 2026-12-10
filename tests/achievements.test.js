@@ -74,3 +74,10 @@ test('heat grid ends with the current week and scales to the goal', async () => 
   assert.equal(cells.find((c) => c.day === isoDay(NOW - DAY)).level, 1);
   assert.equal(cells.find((c) => c.day === isoDay(NOW + DAY))?.level ?? -1, -1);
 });
+
+test('reachedGoal fires only on the crossing solve', async () => {
+  const { reachedGoal } = await import('../achievements.js');
+  assert.equal(reachedGoal(4, 5, 5), true);
+  assert.equal(reachedGoal(5, 6, 5), false);
+  assert.equal(reachedGoal(2, 3, 5), false);
+});

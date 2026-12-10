@@ -8,8 +8,15 @@ import {
   hintText,
   PASS_WRONG_TEXT,
 } from './reading-trace.js';
-import { beginAttempt, recordMiss, recordSolve, reveal, eligibleClean } from './study-state.js';
-import { badges, studyLevel, newlyEarned } from './achievements.js';
+import {
+  beginAttempt,
+  recordMiss,
+  recordSolve,
+  reveal,
+  eligibleClean,
+  isoDay,
+} from './study-state.js';
+import { badges, studyLevel, newlyEarned, reachedGoal } from './achievements.js';
 import { celebrate } from './train-panels.js';
 import { $, ask, coordinate, feedback, save, train } from './train-state.js';
 import { renderProgress } from './train-session.js';
@@ -60,7 +67,8 @@ function success() {
   train.finished = true;
   const clean = train.wrong === 0 && !train.assisted && eligibleClean(train.study, train.puzzle.id);
   const before = badges(train.bank, train.study),
-    lvlBefore = studyLevel(train.bank, train.study).level;
+    lvlBefore = studyLevel(train.bank, train.study).level,
+    todayBefore = train.study.activity?.[isoDay(Date.now())] || 0;
   recordSolve(train.study, train.puzzle.id, clean);
   // Revealing the explanation prevents immediate replay from counting as fresh recall.
   reveal(train.study, train.puzzle.id);
@@ -73,6 +81,14 @@ function success() {
     train.streak = train.wrong === 0 && !train.assisted ? train.streak + 1 : 0;
     if (fresh.length) celebrate(fresh[0].icon, `Huy hiệu mới: ${fresh[0].name}`);
     else if (lvl.level > lvlBefore) celebrate('⬆️', `Lên cấp ${lvl.level} · ${lvl.title}`);
+    else if (
+      reachedGoal(
+        todayBefore,
+        train.study.activity?.[isoDay(Date.now())] || 0,
+        train.study.goal || 5
+      )
+    )
+      celebrate('🎯', `Đủ ${train.study.goal || 5} bài hôm nay. Giỏi lắm!`);
     else if ([3, 5, 10, 20].includes(train.streak))
       celebrate('🔥', `${train.streak} bài liên tiếp không sai!`);
   }
