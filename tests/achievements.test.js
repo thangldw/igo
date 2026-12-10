@@ -47,3 +47,16 @@ test('streak badges follow consecutive active days', () => {
     .map((b) => b.id);
   assert.ok(ids.includes('streak3'));
 });
+
+test("daily puzzle is stable within a day and tracked by today's records", async () => {
+  const { dailyPuzzle, dailyDone } = await import('../achievements.js');
+  const a = dailyPuzzle(bank, NOW),
+    b = dailyPuzzle(bank, NOW + 3600000);
+  assert.equal(a.id, b.id);
+  assert.equal(dailyPuzzle([], NOW), undefined);
+  const s = freshStudy();
+  assert.equal(dailyDone(s, a.id, NOW), false);
+  recordSolve(s, a.id, true, NOW);
+  assert.equal(dailyDone(s, a.id, NOW), true);
+  assert.equal(dailyDone(s, a.id, NOW + 2 * DAY), false);
+});

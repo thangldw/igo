@@ -67,6 +67,26 @@ export function renderBadges(card, lvl, list) {
 }
 
 /**
+ * "Bài của ngày" row on the Today card.
+ * @param {HTMLElement} card @param {{ id: string, title?: string } | undefined} puzzle @param {boolean} done @param {() => void} onOpen
+ */
+export function renderDaily(card, puzzle, done, onOpen) {
+  if (!puzzle) return;
+  const row = document.createElement('div');
+  row.className = `daily${done ? ' done' : ''}`;
+  const label = document.createElement('span');
+  label.textContent = done
+    ? `🧩 Bài của ngày ✓ ${puzzle.title ?? ''}`
+    : `🧩 Bài của ngày: ${puzzle.title ?? ''}`;
+  const go = document.createElement('button');
+  go.type = 'button';
+  go.textContent = done ? 'Làm lại' : 'Giải ngay';
+  go.addEventListener('click', onOpen);
+  row.append(label, go);
+  card.append(row);
+}
+
+/**
  * Short celebration toast for newly earned badges or a level-up. Confetti is skipped
  * when the reader prefers reduced motion.
  * @param {string} icon @param {string} text

@@ -15,8 +15,14 @@ import {
   chapterLabel,
   tipText,
 } from './train-view.js';
-import { renderToday, renderTopics, renderJournal, renderBadges } from './train-panels.js';
-import { badges, studyLevel } from './achievements.js';
+import {
+  renderToday,
+  renderTopics,
+  renderJournal,
+  renderBadges,
+  renderDaily,
+} from './train-panels.js';
+import { badges, studyLevel, dailyPuzzle, dailyDone } from './achievements.js';
 import { needsReview, topicStats, dailyPlan, streakDays, weekDots } from './study-state.js';
 import { transformPuzzle, variantFor } from './symmetry.js';
 import { $, feedback, reading, showPuzzle, stageInfo, train } from './train-state.js';
@@ -93,6 +99,15 @@ function renderTodayCard() {
     stages.map((x) => x.id)
   );
   renderToday(card, { plan, streak: streakDays(train.study), dots: weekDots(train.study) });
+  const daily = dailyPuzzle(train.bank);
+  renderDaily(card, daily, !!daily && dailyDone(train.study, daily.id), () => {
+    if (!daily) return;
+    train.mode = 'practice';
+    train.stage = daily.stage;
+    train.topic = 'all';
+    rebuild(daily.id);
+    showPuzzle();
+  });
   renderBadges(card, studyLevel(train.bank, train.study), badges(train.bank, train.study));
 }
 
