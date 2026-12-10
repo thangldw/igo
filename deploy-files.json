@@ -33,6 +33,7 @@
     "curriculum-questions.js",
     "study-state.js",
     "symmetry.js",
+    "achievements.js",
     "backup.js",
     "dead-stones.js",
     "ogs.js",

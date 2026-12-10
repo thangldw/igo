@@ -29,6 +29,70 @@ export function renderToday(card, { plan, streak, dots }) {
   card.replaceChildren(title, line, week);
 }
 
+/**
+ * Level bar and badge row appended to the "Hôm nay" card.
+ * @param {HTMLElement} card
+ * @param {import('./achievements.js').Level} lvl
+ * @param {import('./achievements.js').Badge[]} list
+ */
+export function renderBadges(card, lvl, list) {
+  const box = document.createElement('div');
+  box.className = 'level-box';
+  const head = document.createElement('p');
+  head.className = 'level-head';
+  head.textContent = `Cấp ${lvl.level} · ${lvl.title} · ${lvl.into}/${lvl.need} XP`;
+  const bar = document.createElement('div');
+  bar.className = 'level-bar';
+  bar.setAttribute('role', 'progressbar');
+  bar.setAttribute('aria-valuemin', '0');
+  bar.setAttribute('aria-valuemax', String(lvl.need));
+  bar.setAttribute('aria-valuenow', String(lvl.into));
+  bar.setAttribute('aria-label', `Tiến tới cấp ${lvl.level + 1}`);
+  const fill = document.createElement('i');
+  fill.style.width = `${Math.round((100 * lvl.into) / lvl.need)}%`;
+  bar.append(fill);
+  const row = document.createElement('ul');
+  row.className = 'badge-row';
+  row.setAttribute('aria-label', 'Huy hiệu');
+  for (const b of list) {
+    const li = document.createElement('li');
+    li.className = b.earned ? 'earned' : '';
+    li.textContent = b.icon;
+    li.title = `${b.name}: ${b.desc}${b.earned ? '' : ' (chưa đạt)'}`;
+    li.setAttribute('aria-label', li.title);
+    row.append(li);
+  }
+  box.append(head, bar, row);
+  card.append(box);
+}
+
+/**
+ * Short celebration toast for newly earned badges or a level-up. Confetti is skipped
+ * when the reader prefers reduced motion.
+ * @param {string} icon @param {string} text
+ */
+export function celebrate(icon, text) {
+  const toast = document.createElement('div');
+  toast.className = 'cheer';
+  toast.setAttribute('role', 'status');
+  const i = document.createElement('span');
+  i.textContent = icon;
+  const t = document.createElement('b');
+  t.textContent = text;
+  toast.append(i, t);
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    for (let k = 0; k < 18; k++) {
+      const c = document.createElement('em');
+      c.style.setProperty('--x', `${Math.round(Math.random() * 240 - 120)}px`);
+      c.style.setProperty('--r', `${Math.round(Math.random() * 720 - 360)}deg`);
+      c.style.background = ['#965025', '#2f6f4f', '#e3b341', '#23291f', '#f4f1ea'][k % 5];
+      c.style.left = `${10 + Math.random() * 80}%`;
+      toast.append(c);
+    }
+  document.body.append(toast);
+  setTimeout(() => toast.remove(), 3200);
+}
+
 /** Strong/weak topic list; `onPick(topicStat)` runs when a topic row is clicked. */
 /** @param {HTMLElement} box @param {TopicStat[]} stats @param {(stat: TopicStat) => void} onPick */
 export function renderTopics(box, stats, onPick) {

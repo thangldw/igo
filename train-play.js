@@ -9,6 +9,8 @@ import {
   PASS_WRONG_TEXT,
 } from './reading-trace.js';
 import { beginAttempt, recordMiss, recordSolve, reveal, eligibleClean } from './study-state.js';
+import { badges, studyLevel, newlyEarned } from './achievements.js';
+import { celebrate } from './train-panels.js';
 import { $, ask, coordinate, feedback, save, train } from './train-state.js';
 import { renderProgress } from './train-session.js';
 import { draw } from './train-board.js';
@@ -56,11 +58,19 @@ function fail(text) {
 function success() {
   train.finished = true;
   const clean = train.wrong === 0 && !train.assisted && eligibleClean(train.study, train.puzzle.id);
+  const before = badges(train.bank, train.study),
+    lvlBefore = studyLevel(train.bank, train.study).level;
   recordSolve(train.study, train.puzzle.id, clean);
   // Revealing the explanation prevents immediate replay from counting as fresh recall.
   reveal(train.study, train.puzzle.id);
   save();
   renderProgress();
+  if (train.mode !== 'test') {
+    const fresh = newlyEarned(before, badges(train.bank, train.study)),
+      lvl = studyLevel(train.bank, train.study);
+    if (fresh.length) celebrate(fresh[0].icon, `Huy hiệu mới: ${fresh[0].name}`);
+    else if (lvl.level > lvlBefore) celebrate('⬆️', `Lên cấp ${lvl.level} · ${lvl.title}`);
+  }
   if (train.mode === 'test')
     train.testResults.push({
       id: train.puzzle.id,

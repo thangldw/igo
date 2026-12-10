@@ -22,7 +22,7 @@ Ván với máy trên bàn 9×9, 13×13 hoặc 19×19; có hai mức cơ bản v
 
 ## Phát triển
 
-- `npm run check`: ESLint, kiểm kiểu (`tsc --checkJs` với `noImplicitAny`, chú thích bằng JSDoc), Prettier và 115 test đơn vị.
+- `npm run check`: ESLint, kiểm kiểu (`tsc --checkJs` với `noImplicitAny`, chú thích bằng JSDoc), Prettier và 118 test đơn vị.
 - `npm run e2e`: kiểm thử Playwright trên desktop và mobile, chạy trên bản đã build (cần Chrome; CI cài Chromium).
 - `npm run build`: tạo `public/` từ `deploy-files.json`, danh sách file triển khai duy nhất. Danh sách precache và phiên bản cache của `sw.js` được sinh từ đây. Thêm file mới thì chỉ cần thêm vào `deploy-files.json`.
 - Trang học/chơi: `app.js` nối sự kiện; trạng thái và tiện ích ở `play-state.js`; `board-draw.js` vẽ bàn và xử lý bấm; `lesson-flow.js` (chế độ học) và `game-flow.js` (chơi với máy). `lesson-view.js`, `page-chrome.js`, `game-clock.js`, `game-text.js` là phần giao diện thuần; `lesson-storage.js` gói localStorage.
@@ -43,6 +43,7 @@ Repository `thangldw/igo`, branch `main`. Settings → Pages → Source: GitHub 
 
 - **Bố cục hai cột**: bàn cờ cỡ theo chiều cao màn hình, bên cạnh là đề, phản hồi và thao tác; trên mobile thanh thao tác cố định phía dưới. Nút “Bài tiếp theo” chỉ nổi bật khi bài đã xong. Nút tài trợ dùng chung nằm trên đầu trang, cùng hàng với logo.
 - **Hôm nay** (`train.html`): kế hoạch gồm bài đến hạn ôn trước, rồi bài mới theo lộ trình, mục tiêu 5 bài/ngày, chuỗi ngày và 7 ngày gần nhất. Dữ liệu `activity` và `goal` nằm trong `igo-study-v1` (cùng version 1; bản lưu cũ vẫn đọc được).
+- **Cấp độ và huy hiệu** (thẻ Hôm nay): XP = 10 mỗi bài tự giải lần đầu + 4 mỗi bài giải có hỗ trợ; cấp n bắt đầu ở 25·n·(n−1) XP, kèm danh hiệu (Hạt đậu → Kỳ thánh). 8 huy hiệu (bài đầu tiên, 10/50/100 bài sạch, đủ mục tiêu ngày, chuỗi 3/7 ngày, 20 bài nhớ lâu). Tất cả được tính lại từ `igo-study-v1` (`achievements.js`), không lưu thêm dữ liệu; đạt huy hiệu mới hoặc lên cấp thì hiện thông báo kèm confetti (tắt khi bật giảm chuyển động).
 - **Bốn trạng thái bài** trong danh sách chọn bài: mới, ✓ đã giải, ★ nhớ qua nhiều ngày, ↻ cần ôn. **Chủ đề mạnh/yếu** tính từ số lần sai và số bài đến hạn; bấm một chủ đề để luyện ngay.
 - **Gợi ý 3 mức** cho bài đọc: số khí của nhóm mục tiêu, rồi hàng chứa nước đúng, rồi nước cụ thể. Mọi mức đều tính là có hỗ trợ.
 - **Phát lại nước phản bác**: đi sai thì bàn hiện nước của bạn và nước Trắng đáp trả (engine đọc), rồi “Trở lại thế hiện tại”.
