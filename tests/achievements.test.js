@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { freshStudy, recordSolve, countActivity, isoDay } from '../study-state.js';
+import { badges, studyLevel, newlyEarned } from '../achievements.js';
+
+const bank = Array.from({ length: 30 }, (_, i) => ({ id: `p${i}`, topic: 't', stage: 's' }));
+const DAY = 86400000;
+const NOW = new Date(2026, 11, 10, 12).getTime();
+
+test('fresh study earns nothing and starts at level 1', () => {
+  const s = freshStudy();
+  assert.ok(badges(bank, s, NOW).every((b) => !b.earned));
+  assert.deepEqual(studyLevel(bank, s, NOW), {
+    level: 1,
+    title: 'Hạt đậu',
+    xp: 0,
+    into: 0,
+    need: 50,
+  });
+});
+
+test('clean solves earn badges and XP; newlyEarned reports only the change', () => {
+  const s = freshStudy();
+  const before = badges(bank, s, NOW);
+  for (let i = 0; i < 10; i++) {
+    recordSolve(s, `p${i}`, true, NOW);
+    countActivity(s, NOW);
+  }
+  const after = badges(bank, s, NOW);
+  assert.deepEqual(
+    newlyEarned(before, after).map((b) => b.id),
+    ['first', 'clean10', 'goal']
+  );
+  assert.deepEqual(newlyEarned(after, after), []);
+  const lvl = studyLevel(bank, s, NOW);
+  assert.equal(lvl.xp, 100);
+  assert.equal(lvl.level, 2);
+  assert.equal(lvl.into, 50);
+  assert.equal(lvl.need, 100);
+});
+
+test('streak badges follow consecutive active days', () => {
+  const s = freshStudy();
+  for (let d = 0; d < 7; d++) s.activity[isoDay(NOW - d * DAY)] = 1;
+  const ids = badges(bank, s, NOW)
+    .filter((b) => b.earned)
+    .map((b) => b.id);
+  assert.ok(ids.includes('streak3'));
+});

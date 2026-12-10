@@ -15,7 +15,8 @@ import {
   chapterLabel,
   tipText,
 } from './train-view.js';
-import { renderToday, renderTopics, renderJournal } from './train-panels.js';
+import { renderToday, renderTopics, renderJournal, renderBadges } from './train-panels.js';
+import { badges, studyLevel } from './achievements.js';
 import { needsReview, topicStats, dailyPlan, streakDays, weekDots } from './study-state.js';
 import { transformPuzzle, variantFor } from './symmetry.js';
 import { $, feedback, reading, showPuzzle, stageInfo, train } from './train-state.js';
@@ -92,6 +93,7 @@ function renderTodayCard() {
     stages.map((x) => x.id)
   );
   renderToday(card, { plan, streak: streakDays(train.study), dots: weekDots(train.study) });
+  renderBadges(card, studyLevel(train.bank, train.study), badges(train.bank, train.study));
 }
 
 function renderTopicStats() {

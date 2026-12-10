@@ -1,0 +1,112 @@
+// Badges and study level derived from the saved study state. Pure: nothing here is stored,
+// so badges cannot drift from the records they describe.
+
+import { studyStats, streakDays } from './study-state.js';
+
+/** @typedef {import('./study-state.js').StudyState} StudyState */
+/** @typedef {import('./study-state.js').BankItem} BankItem */
+/** @typedef {{ id: string, icon: string, name: string, desc: string, earned: boolean }} Badge */
+/** @typedef {{ level: number, title: string, xp: number, into: number, need: number }} Level */
+
+/** @type {{ id: string, icon: string, name: string, desc: string, test: (f: Record<string, number>) => boolean }[]} */
+const BADGES = [
+  {
+    id: 'first',
+    icon: '🌱',
+    name: 'Quân đầu tiên',
+    desc: 'Giải bài đầu tiên',
+    test: (f) => f.solved >= 1,
+  },
+  {
+    id: 'clean10',
+    icon: '⚪',
+    name: 'Mười bài sạch',
+    desc: '10 bài tự giải lần đầu',
+    test: (f) => f.clean >= 10,
+  },
+  {
+    id: 'clean50',
+    icon: '⚫',
+    name: 'Năm mươi bài sạch',
+    desc: '50 bài tự giải lần đầu',
+    test: (f) => f.clean >= 50,
+  },
+  {
+    id: 'clean100',
+    icon: '🏯',
+    name: 'Trăm bài sạch',
+    desc: '100 bài tự giải lần đầu',
+    test: (f) => f.clean >= 100,
+  },
+  {
+    id: 'goal',
+    icon: '🎯',
+    name: 'Đủ mục tiêu',
+    desc: 'Đạt mục tiêu bài trong một ngày',
+    test: (f) => f.bestDay >= f.goal,
+  },
+  {
+    id: 'streak3',
+    icon: '🔥',
+    name: 'Chuỗi 3 ngày',
+    desc: 'Luyện 3 ngày liên tiếp',
+    test: (f) => f.streak >= 3,
+  },
+  {
+    id: 'streak7',
+    icon: '🌟',
+    name: 'Chuỗi 7 ngày',
+    desc: 'Luyện 7 ngày liên tiếp',
+    test: (f) => f.streak >= 7,
+  },
+  {
+    id: 'retain20',
+    icon: '🧠',
+    name: 'Nhớ lâu',
+    desc: '20 bài nhớ qua nhiều ngày',
+    test: (f) => f.retained >= 20,
+  },
+];
+
+const TITLES = ['Hạt đậu', 'Quân tập sự', 'Kỳ sinh', 'Kỳ thủ', 'Cao thủ', 'Kỳ thánh'];
+
+/** @param {BankItem[]} bank @param {StudyState} state @param {number} [now] */
+function facts(bank, state, now = Date.now()) {
+  const s = studyStats(bank, state, now);
+  const days = Object.values(state.activity || {}).filter((n) => Number.isSafeInteger(n));
+  return {
+    solved: s.solved,
+    clean: s.clean,
+    retained: s.retained,
+    streak: streakDays(state, now),
+    bestDay: days.length ? Math.max(...days) : 0,
+    goal: state.goal || 5,
+  };
+}
+
+/** @param {BankItem[]} bank @param {StudyState} state @param {number} [now] @returns {Badge[]} */
+export function badges(bank, state, now = Date.now()) {
+  const f = facts(bank, state, now);
+  return BADGES.map(({ test, ...b }) => ({ ...b, earned: test(f) }));
+}
+
+// XP: 10 per problem solved cleanly, 4 per problem solved with help. Level n starts at 25*n*(n-1) XP.
+/** @param {BankItem[]} bank @param {StudyState} state @param {number} [now] @returns {Level} */
+export function studyLevel(bank, state, now = Date.now()) {
+  const f = facts(bank, state, now);
+  const xp = 10 * f.clean + 4 * (f.solved - f.clean);
+  let level = 1;
+  while (25 * (level + 1) * level <= xp) level++;
+  const start = 25 * level * (level - 1);
+  return {
+    level,
+    title: TITLES[Math.min(TITLES.length - 1, Math.floor((level - 1) / 2))],
+    xp,
+    into: xp - start,
+    need: 25 * (level + 1) * level - start,
+  };
+}
+
+/** Badges earned in `after` but not in `before`. @param {Badge[]} before @param {Badge[]} after */
+export const newlyEarned = (before, after) =>
+  after.filter((b) => b.earned && !before.find((x) => x.id === b.id)?.earned);
