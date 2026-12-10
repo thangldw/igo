@@ -21,8 +21,9 @@ import {
   renderJournal,
   renderBadges,
   renderDaily,
+  renderHeatmap,
 } from './train-panels.js';
-import { badges, studyLevel, dailyPuzzle, dailyDone } from './achievements.js';
+import { badges, studyLevel, dailyPuzzle, dailyDone, heatGrid } from './achievements.js';
 import { needsReview, topicStats, dailyPlan, streakDays, weekDots } from './study-state.js';
 import { transformPuzzle, variantFor } from './symmetry.js';
 import { $, feedback, reading, showPuzzle, stageInfo, train } from './train-state.js';
@@ -109,6 +110,7 @@ function renderTodayCard() {
     showPuzzle();
   });
   renderBadges(card, studyLevel(train.bank, train.study), badges(train.bank, train.study));
+  renderHeatmap(card, heatGrid(train.study));
 }
 
 function renderTopicStats() {

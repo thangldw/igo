@@ -737,3 +737,38 @@ body[data-mode='game'] #board-size {
 .today-card .week-dots {
   grid-column: 1;
 }
+.heat {
+  grid-column: 1 / -1;
+  margin-top: 8px;
+}
+.today-card .heat-title {
+  font-size: 13px;
+  color: var(--color-muted, #5f6758);
+  margin: 0 0 6px;
+}
+.heat-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(7, 11px);
+  grid-auto-columns: 11px;
+  gap: 3px;
+}
+.heat-grid i {
+  border-radius: 3px;
+  background: var(--color-border, #d1d7c9);
+}
+.heat-grid .l-1 {
+  background: transparent;
+}
+.heat-grid .l1 {
+  background: #c9dcc2;
+}
+.heat-grid .l2 {
+  background: #8fbf86;
+}
+.heat-grid .l3 {
+  background: #4f9a5a;
+}
+.heat-grid .l4 {
+  background: #2f6f4f;
+}
