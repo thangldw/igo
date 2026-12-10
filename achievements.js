@@ -39,6 +39,13 @@ const BADGES = [
     test: (f) => f.clean >= 100,
   },
   {
+    id: 'clean250',
+    icon: '👑',
+    name: 'Hai trăm rưỡi bài sạch',
+    desc: '250 bài tự giải lần đầu',
+    test: (f) => f.clean >= 250,
+  },
+  {
     id: 'goal',
     icon: '🎯',
     name: 'Đủ mục tiêu',
@@ -58,6 +65,20 @@ const BADGES = [
     name: 'Chuỗi 7 ngày',
     desc: 'Luyện 7 ngày liên tiếp',
     test: (f) => f.streak >= 7,
+  },
+  {
+    id: 'streak14',
+    icon: '🌈',
+    name: 'Chuỗi 14 ngày',
+    desc: 'Luyện 14 ngày liên tiếp',
+    test: (f) => f.streak >= 14,
+  },
+  {
+    id: 'streak30',
+    icon: '🐉',
+    name: 'Chuỗi 30 ngày',
+    desc: 'Luyện 30 ngày liên tiếp',
+    test: (f) => f.streak >= 30,
   },
   {
     id: 'retain20',

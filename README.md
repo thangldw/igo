@@ -22,7 +22,7 @@ Ván với máy trên bàn 9×9, 13×13 hoặc 19×19; có hai mức cơ bản v
 
 ## Phát triển
 
-- `npm run check`: ESLint, kiểm kiểu (`tsc --checkJs` với `noImplicitAny`, chú thích bằng JSDoc), Prettier và 121 test đơn vị.
+- `npm run check`: ESLint, kiểm kiểu (`tsc --checkJs` với `noImplicitAny`, chú thích bằng JSDoc), Prettier và 122 test đơn vị.
 - `npm run e2e`: kiểm thử Playwright trên desktop và mobile, chạy trên bản đã build (cần Chrome; CI cài Chromium).
 - `npm run build`: tạo `public/` từ `deploy-files.json`, danh sách file triển khai duy nhất. Danh sách precache và phiên bản cache của `sw.js` được sinh từ đây. Thêm file mới thì chỉ cần thêm vào `deploy-files.json`.
 - Trang học/chơi: `app.js` nối sự kiện; trạng thái và tiện ích ở `play-state.js`; `board-draw.js` vẽ bàn và xử lý bấm; `lesson-flow.js` (chế độ học) và `game-flow.js` (chơi với máy). `lesson-view.js`, `page-chrome.js`, `game-clock.js`, `game-text.js` là phần giao diện thuần; `lesson-storage.js` gói localStorage.
@@ -47,7 +47,7 @@ Repository `thangldw/igo`, branch `main`. Settings → Pages → Source: GitHub 
 - **Lịch luyện 12 tuần** (thẻ Hôm nay): mỗi ô là một ngày, đậm dần theo số bài so với mục tiêu ngày, tính từ `activity` trong `igo-study-v1`.
 - **Chuỗi trong buổi**: giải liên tiếp 3, 5, 10, 20 bài không đi sai và không xem gợi ý thì hiện thông báo 🔥; đi sai một nước là chuỗi về 0 (chỉ trong buổi, không lưu).
 - **Mừng đủ mục tiêu ngày**: bài giải làm số bài hôm nay chạm mục tiêu sẽ bật thông báo 🎯 kèm confetti (mỗi ngày một lần).
-- **Cấp độ và huy hiệu** (thẻ Hôm nay): XP = 10 mỗi bài tự giải lần đầu + 4 mỗi bài giải có hỗ trợ; cấp n bắt đầu ở 25·n·(n−1) XP, kèm danh hiệu (Hạt đậu → Kỳ thánh). 8 huy hiệu (bài đầu tiên, 10/50/100 bài sạch, đủ mục tiêu ngày, chuỗi 3/7 ngày, 20 bài nhớ lâu). Tất cả được tính lại từ `igo-study-v1` (`achievements.js`), không lưu thêm dữ liệu; đạt huy hiệu mới hoặc lên cấp thì hiện thông báo kèm confetti (tắt khi bật giảm chuyển động).
+- **Cấp độ và huy hiệu** (thẻ Hôm nay): XP = 10 mỗi bài tự giải lần đầu + 4 mỗi bài giải có hỗ trợ; cấp n bắt đầu ở 25·n·(n−1) XP, kèm danh hiệu (Hạt đậu → Kỳ thánh). 11 huy hiệu (bài đầu tiên, 10/50/100/250 bài sạch, đủ mục tiêu ngày, chuỗi 3/7/14/30 ngày, 20 bài nhớ lâu). Tất cả được tính lại từ `igo-study-v1` (`achievements.js`), không lưu thêm dữ liệu; đạt huy hiệu mới hoặc lên cấp thì hiện thông báo kèm confetti (tắt khi bật giảm chuyển động).
 - **Bốn trạng thái bài** trong danh sách chọn bài: mới, ✓ đã giải, ★ nhớ qua nhiều ngày, ↻ cần ôn. **Chủ đề mạnh/yếu** tính từ số lần sai và số bài đến hạn; bấm một chủ đề để luyện ngay.
 - **Gợi ý 3 mức** cho bài đọc: số khí của nhóm mục tiêu, rồi hàng chứa nước đúng, rồi nước cụ thể. Mọi mức đều tính là có hỗ trợ.
 - **Phát lại nước phản bác**: đi sai thì bàn hiện nước của bạn và nước Trắng đáp trả (engine đọc), rồi “Trở lại thế hiện tại”.

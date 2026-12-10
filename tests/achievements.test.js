@@ -81,3 +81,16 @@ test('reachedGoal fires only on the crossing solve', async () => {
   assert.equal(reachedGoal(5, 6, 5), false);
   assert.equal(reachedGoal(2, 3, 5), false);
 });
+
+test('long streaks earn the 14- and 30-day badges', () => {
+  const s = freshStudy();
+  for (let d = 13; d >= 0; d--) countActivity(s, NOW - d * DAY);
+  const got = (st) =>
+    badges(bank, st, NOW)
+      .filter((b) => b.earned)
+      .map((b) => b.id);
+  assert.ok(got(s).includes('streak14'));
+  assert.ok(!got(s).includes('streak30'));
+  for (let d = 29; d >= 14; d--) countActivity(s, NOW - d * DAY);
+  assert.ok(got(s).includes('streak30'));
+});
