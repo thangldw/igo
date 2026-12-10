@@ -1,7 +1,7 @@
 // Badges and study level derived from the saved study state. Pure: nothing here is stored,
 // so badges cannot drift from the records they describe.
 
-import { studyStats, streakDays } from './study-state.js';
+import { studyStats, streakDays, isoDay } from './study-state.js';
 
 /** @typedef {import('./study-state.js').StudyState} StudyState */
 /** @typedef {import('./study-state.js').BankItem} BankItem */
@@ -110,3 +110,20 @@ export function studyLevel(bank, state, now = Date.now()) {
 /** Badges earned in `after` but not in `before`. @param {Badge[]} before @param {Badge[]} after */
 export const newlyEarned = (before, after) =>
   after.filter((b) => b.earned && !before.find((x) => x.id === b.id)?.earned);
+
+/**
+ * Puzzle of the day: the same pick for everyone on a calendar day (local date), from the whole bank.
+ * @param {BankItem[]} bank @param {number} [now] @returns {BankItem | undefined}
+ */
+export function dailyPuzzle(bank, now = Date.now()) {
+  if (!bank.length) return undefined;
+  let h = 2166136261;
+  for (const c of `igo-daily-${isoDay(now)}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return bank[(h >>> 0) % bank.length];
+}
+
+/** Solved (or its explanation opened) today. @param {StudyState} state @param {string} id @param {number} [now] */
+export const dailyDone = (state, id, now = Date.now()) => {
+  const r = state.records[id];
+  return !!r && (r.lastCleanDay === isoDay(now) || r.revealedDay === isoDay(now));
+};
