@@ -40,13 +40,13 @@ npm run build       # assemble public/ from deploy-files.json
 
 ### Code layout
 
-| Area | Files |
-|---|---|
-| Lessons and play | `app.js`, `play-state.js`, `board-draw.js`, `lesson-flow.js`, `game-flow.js`, `lesson-view.js`, `lesson-storage.js` |
-| Training | `train.js`, `train-state.js`, `train-board.js`, `train-session.js`, `train-play.js`, `train-view.js`, `study-storage.js`, `achievements.js` |
-| Rules and engines | `engine.js`, `search-engine.js`, `search-worker.js`, `reading.js`, `reading-worker.js`, `area-score.js`, `dead-stones.js` |
-| Content | `lessons.js`, `curriculum.js`, `curriculum-questions.js`, `reading-bank.json`, `terms.js` |
-| Review | `review.js`, `sgf.js`, `review-notes.js`, `ogs.js` |
+| Area              | Files                                                                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lessons and play  | `app.js`, `play-state.js`, `board-draw.js`, `lesson-flow.js`, `game-flow.js`, `lesson-view.js`, `lesson-storage.js`                         |
+| Training          | `train.js`, `train-state.js`, `train-board.js`, `train-session.js`, `train-play.js`, `train-view.js`, `study-storage.js`, `achievements.js` |
+| Rules and engines | `engine.js`, `search-engine.js`, `search-worker.js`, `reading.js`, `reading-worker.js`, `area-score.js`, `dead-stones.js`                   |
+| Content           | `lessons.js`, `curriculum.js`, `curriculum-questions.js`, `reading-bank.json`, `terms.js`                                                   |
+| Review            | `review.js`, `sgf.js`, `review-notes.js`, `ogs.js`                                                                                          |
 
 ## Deployment
 
