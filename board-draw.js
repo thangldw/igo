@@ -1,8 +1,8 @@
 // Board rendering and point clicks for the lesson/play page.
 
 import { group } from './engine.js';
-import { areaScore } from './area-score.js';
-import { scoreSummary } from './game-text.js';
+import { areaScore, territoryScore } from './area-score.js';
+import { scoreSummary, territorySummary } from './game-text.js';
 import { turnText, capturedText } from './lesson-view.js';
 import {
   coordinate,
@@ -19,7 +19,13 @@ import { playGameMove, toggleDeadGroup } from './game-flow.js';
 import { playLessonMove } from './lesson-flow.js';
 
 function scoreDetails() {
-  const s = areaScore(app.board, app.n, [...app.deadStones], app.komi);
+  const dead = [...app.deadStones];
+  if (app.rules === 'japanese') {
+    const s = territoryScore(app.board, app.n, dead, app.captures, app.komi);
+    $('score-detail').textContent = territorySummary(s, app.komi);
+    return s;
+  }
+  const s = areaScore(app.board, app.n, dead, app.komi);
   $('score-detail').textContent = scoreSummary(s, app.komi);
   return s;
 }

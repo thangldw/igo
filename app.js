@@ -28,6 +28,15 @@ setInterval(() => clock.tick(app.mode === 'game', app.ended), 1000);
 
 $('clock-limit').onchange = () => clock.reset();
 
+$('score-rule').onchange = () => {
+  app.rules =
+    /** @type {HTMLSelectElement} */ ($('score-rule')).value === 'japanese'
+      ? 'japanese'
+      : 'chinese';
+  persist();
+  draw();
+};
+
 document
   .querySelector('.app-steps a[data-nav="play"]')
   ?.addEventListener('click', (/** @type {MouseEvent} */ event) => {
