@@ -6,9 +6,11 @@ const PHONE = '(max-width: 700px)';
 /**
  * @param {HTMLElement | null} aside
  * @param {string} label text of the button that opens the sheet
+ * @param {string} [closeOn] selector of rail buttons that open something on the page, so a tap
+ *   on one also closes the sheet
  * @returns {{ setOpen: (open: boolean) => void } | undefined}
  */
-export function initSideSheet(aside, label) {
+export function initSideSheet(aside, label, closeOn) {
   if (!aside) return;
   const doc = aside.ownerDocument;
   aside.classList.add('side-sheet');
@@ -57,6 +59,10 @@ export function initSideSheet(aside, label) {
   aside.addEventListener('change', (e) => {
     if (/** @type {HTMLElement} */ (e.target).closest('.mobile-picker')) setOpen(false);
   });
+  if (closeOn)
+    aside.addEventListener('click', (e) => {
+      if (/** @type {HTMLElement} */ (e.target).closest(closeOn)) setOpen(false);
+    });
   const phone = doc.defaultView?.matchMedia?.(PHONE);
   phone?.addEventListener?.('change', () => {
     if (!phone.matches) setOpen(false);

@@ -8,7 +8,7 @@ import { getHint, markAssisted, play } from './train-play.js';
 import { initSideSheet } from './side-sheet.js';
 
 if (matchMedia('(max-width:700px)').matches) $('topic-panel').open = false;
-initSideSheet(document.querySelector('.train-main > .path'), 'Chọn chặng & tiến độ');
+initSideSheet(document.querySelector('.train-main > .path'), 'Chọn chặng & tiến độ', '.topic-row');
 
 $('live-position').onclick = () => {
   train.trace = train.trace.filter((t) => !t.refute);

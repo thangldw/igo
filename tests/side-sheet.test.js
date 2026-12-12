@@ -53,3 +53,18 @@ test('the sheet opens from the button and closes on Đóng, the backdrop, Escape
   assert.ok(!isOpen());
   assert.equal(aside.nextElementSibling.hidden, true);
 });
+
+test('a tap on a rail button that opens something closes the sheet', () => {
+  const { document } = parseHTML(`<main><aside><h1>Luyện</h1>
+    <div id="topic-stats"><button class="topic-row"><span>Bắt quân</span></button></div>
+    <button class="other">Khác</button></aside></main>`);
+  const aside = document.querySelector('aside');
+  const sheet = initSideSheet(aside, 'Chọn chặng & tiến độ', '.topic-row');
+  const click = (el) =>
+    el.dispatchEvent(new document.defaultView.Event('click', { bubbles: true }));
+  sheet.setOpen(true);
+  click(aside.querySelector('.other'));
+  assert.ok(aside.hasAttribute('data-open'));
+  click(aside.querySelector('.topic-row span'));
+  assert.ok(!aside.hasAttribute('data-open'));
+});
