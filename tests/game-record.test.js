@@ -79,3 +79,11 @@ test('handicap games start with black stones on star points and white to move; S
   assert.equal(recordKomi({ komi: 7.5 }), 7.5);
   assert.equal(recordKomi({ komi: 7.3 }), 6.5);
 });
+test('the SGF rules property follows the chosen counting', () => {
+  const r = { version: 1, size: 9, moves: [{ color: 1, point: 40 }] };
+  assert.match(recordSgf(r), /RU\[Chinese\]/);
+  assert.match(
+    recordSgf({ ...r, rules: /** @type {'japanese'} */ ('japanese') }),
+    /RU\[Japanese\]/
+  );
+});

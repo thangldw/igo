@@ -15,6 +15,7 @@ export function record() {
     difficulty: $('bot-level').value,
     ...(app.handicap ? { handicap: app.handicap } : {}),
     komi: app.komi,
+    ...(app.rules === 'japanese' ? { rules: app.rules } : {}),
     moves: app.gameMoves,
   };
 }
@@ -48,6 +49,8 @@ export function resume() {
     start(false);
     app.handicap = saved.handicap || 0;
     app.komi = recordKomi(saved);
+    app.rules = saved.rules === 'japanese' ? 'japanese' : 'chinese';
+    $('score-rule').value = app.rules;
     app.gameMoves = saved.moves;
     app.board = state.board;
     app.history = state.history;

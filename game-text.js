@@ -12,6 +12,18 @@ export function scoreSummary(s, komi) {
 }
 
 /**
+ * Territory-score summary (Japanese counting) shown while marking dead stones.
+ * @param {{ blackLand: number, blackPrisoners: number, black: number, whiteLand: number,
+ *   whitePrisoners: number, white: number, neutral: number }} s
+ * @param {number} komi
+ */
+export function territorySummary(s, komi) {
+  const komiText = String(komi).replace('.', ',');
+  const margin = Math.abs(s.black - s.white);
+  return `Đen: ${s.blackLand} đất + ${s.blackPrisoners} tù binh = ${s.black}. Trắng: ${s.whiteLand} đất + ${s.whitePrisoners} tù binh + ${komiText} komi = ${s.white}. Trung lập (dame): ${s.neutral}. Theo dấu quân chết bạn chọn, ${margin === 0 ? 'hai bên hòa' : `${s.black > s.white ? 'Đen' : 'Trắng'} hơn ${margin} điểm`}.`;
+}
+
+/**
  * One line per decision the post-game analysis suggests revisiting.
  * @param {{ move: number, played: number, point: number, reply: number, gap: number }[]} findings
  * @param {(point: number) => string} name  coordinate formatter; -1 means a pass

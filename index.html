@@ -173,14 +173,24 @@
                 Nhấn một nhóm để đánh dấu/bỏ đánh dấu quân chết. Màu trên vùng trống chỉ đất của mỗi
                 bên. Nếu còn tranh chấp, hãy chơi tiếp.
               </p>
+              <label for="score-rule"
+                >Cách đếm
+                <select id="score-rule">
+                  <option value="chinese" selected>Diện tích (kiểu Trung Quốc)</option>
+                  <option value="japanese">Lãnh thổ (kiểu Nhật)</option>
+                </select></label
+              >
               <p id="score-detail" role="status"></p>
               <button id="suggest-dead">Gợi ý quân chết</button>
               <button id="resume-scoring">Chơi tiếp để giải quyết tranh chấp</button>
               <p id="dead-status" role="status"></p>
               <p>
-                Đếm diện tích: quân sống + đất, Trắng thêm komi 6,5. Không cộng quân đã bắt lần nữa.
-                “Gợi ý quân chết” ước lượng từ các ván mô phỏng ngẫu nhiên, không phải chứng minh;
-                hãy kiểm tra từng nhóm, nhất là seki và nhóm còn tranh chấp.
+                Đếm diện tích: quân sống + đất, Trắng thêm komi. Không cộng quân đã bắt lần nữa. Đếm
+                lãnh thổ: đất + tù binh (quân bắt được trong ván và quân chết của đối phương), Trắng
+                thêm komi; quân sống và điểm trung lập không tính. Luật Nhật không tính đất trong
+                mắt seki; ở đây chưa xử lý ngoại lệ đó. “Gợi ý quân chết” ước lượng từ các ván mô
+                phỏng ngẫu nhiên, không phải chứng minh; hãy kiểm tra từng nhóm, nhất là seki và
+                nhóm còn tranh chấp.
               </p>
             </section>
             <details id="analysis-panel" hidden>

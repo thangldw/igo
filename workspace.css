@@ -772,3 +772,83 @@ body[data-mode='game'] #board-size {
 .heat-grid .l4 {
   background: #2f6f4f;
 }
+
+/* Phones: the left rail folds to its title and one button; the button opens it as a sheet
+   (side-sheet.js), so the board is the first thing under the step bar. */
+.sheet-toggle,
+.sheet-close {
+  display: none;
+}
+@media (max-width: 700px) {
+  .side-sheet:not([data-open]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+  }
+  .side-sheet:not([data-open]) > :not(h1, .sheet-toggle) {
+    display: none !important;
+  }
+  .side-sheet:not([data-open]) h1 {
+    margin: 0;
+    font-size: 24px;
+  }
+  .sheet-toggle {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+  body[data-mode='game'] .sheet-toggle {
+    display: none;
+  }
+  .side-sheet[data-open] {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 50;
+    width: min(88vw, 380px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 16px 18px 28px;
+    background: var(--color-surface-raised, #fff);
+    box-shadow: 0 0 32px rgb(0 0 0 / 0.25);
+  }
+  .side-sheet[data-open] .sheet-close {
+    display: block;
+    margin: 0 0 8px auto;
+    min-height: 44px;
+    padding: 0 14px;
+  }
+  .sheet-backdrop:not([hidden]) {
+    position: fixed;
+    inset: 0;
+    z-index: 49;
+    background: rgb(0 0 0 / 0.35);
+  }
+  /* Step bar: four steps in one row from 700px down (it was three columns, so two rows). */
+  .app-steps {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  /* Topic and problem pickers share one row. */
+  .problem-tools {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+@media (max-width: 700px) and (prefers-reduced-motion: no-preference) {
+  .side-sheet[data-open] {
+    animation: sheet-in 0.18s ease-out;
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: translateX(-24px);
+    opacity: 0;
+  }
+}
+@media (min-width: 701px) {
+  .sheet-backdrop {
+    display: none;
+  }
+}
