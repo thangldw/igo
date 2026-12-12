@@ -22,7 +22,14 @@ test('lesson page loads, lists lessons and has no horizontal scroll', async ({ p
   const errors = noErrors(page);
   await page.goto('/');
   await expect(page.locator('#lessons button').first()).toBeAttached(); // hidden on mobile, where #lesson-select is used
+  // On phones the lesson rail is folded into a sheet behind one button.
+  const sheet = page.locator('.sheet-toggle');
+  if (await sheet.isVisible()) {
+    await expect(page.locator('#board button').first()).toBeInViewport();
+    await sheet.click();
+  }
   await expect(page.locator('#lesson-select:visible, #lessons:visible').first()).toBeVisible();
+  if (await page.locator('.sheet-close').isVisible()) await page.keyboard.press('Escape');
   await expect(page.locator('#board button').first()).toBeVisible();
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth

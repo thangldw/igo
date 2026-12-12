@@ -16,6 +16,9 @@ import {
 } from './game-flow.js';
 import { load, savedLessonIndex, showLesson } from './lesson-flow.js';
 import { click, draw } from './board-draw.js';
+import { initSideSheet } from './side-sheet.js';
+
+initSideSheet(document.querySelector('.learn-main > aside'), 'Chọn bài & tiến độ');
 
 $('game-handicap').onchange = () => {
   $('game-komi').value = Number($('game-handicap').value) ? '0.5' : '6.5';
