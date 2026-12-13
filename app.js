@@ -3,6 +3,16 @@ import { GAME_KEY, REVIEW_GAME_KEY, recordSgf } from './game-record.js';
 import { analysisSummary, resultCode, resultText } from './game-text.js';
 import { areaScore } from './area-score.js';
 import { setSound, soundOn } from './game-feel.js';
+import {
+  dayStreak,
+  dropResult,
+  gameId,
+  loadResults,
+  rankName,
+  ratingFrom,
+  recordResult,
+  suggestion,
+} from './play-rank.js';
 import { loadLessonId, readItem, writeItem } from './lesson-storage.js';
 import { $, app, clock, current, message, pointName, search } from './play-state.js';
 import {
@@ -219,10 +229,25 @@ $('confirm-score').onclick = () => {
   app.result = resultCode(areaScore(app.board, app.n, [...app.deadStones], app.komi));
   persist();
   draw();
-  message(`Đã chốt: ${resultText(app.result)}. Kết quả được ghi vào SGF.`);
+  const { before, after } = recordResult({
+    id: gameId(record()),
+    at: Date.now(),
+    level: $('bot-level').value,
+    size: app.n,
+    handicap: app.handicap,
+    result: app.result,
+    won: app.result.startsWith('B'),
+  });
+  const delta = after - before;
+  renderRank();
+  message(
+    `Đã chốt: ${resultText(app.result)}. Điểm hạng ${delta >= 0 ? '+' : ''}${delta} → ${rankName(after)}.`
+  );
 };
 
 $('reopen-score').onclick = () => {
+  dropResult(gameId(record()));
+  renderRank();
   app.result = '';
   persist();
   draw();
@@ -266,3 +291,19 @@ $('analyze-game').onclick = () => {
 
 /** @type {HTMLInputElement} */ ($('sound-on')).checked = soundOn();
 $('sound-on').onchange = () => setSound(/** @type {HTMLInputElement} */ ($('sound-on')).checked);
+
+function renderRank() {
+  const results = loadResults(),
+    rating = ratingFrom(results),
+    wins = results.filter((g) => g.won).length,
+    streak = dayStreak(results);
+  $('rank-name').textContent = results.length ? rankName(rating) : 'chưa có';
+  $('rank-stats').textContent = results.length
+    ? `${results.length} ván · thắng ${wins} · ${streak ? `chuỗi ${streak} ngày` : 'chơi hôm nay để bắt đầu chuỗi'}`
+    : 'Chốt kết quả cuối ván để bắt đầu tính hạng.';
+  const tip = suggestion(results, $('bot-level').value);
+  $('rank-tip').textContent = tip;
+  $('rank-tip').hidden = !tip;
+}
+renderRank();
+$('bot-level').addEventListener('change', renderRank);

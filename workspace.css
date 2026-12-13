@@ -820,3 +820,37 @@ body[data-mode='game'] #board-size {
 .heat-grid .l4 {
   background: #2f6f4f;
 }
+
+#game-controls .ctl-rank {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #2d2416, #4a3720);
+  color: #f6ead2;
+}
+#game-controls .ctl-rank > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+#game-controls .rank-label {
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+#game-controls #rank-name {
+  font-size: 1.35rem;
+  color: #f2c66d;
+}
+#game-controls .rank-stats {
+  font-size: 0.875rem;
+  opacity: 0.85;
+}
+#game-controls .rank-tip {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+  color: #f2c66d;
+}

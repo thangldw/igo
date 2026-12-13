@@ -11,6 +11,7 @@
     "game-flow.js",
     "lesson-storage.js",
     "game-feel.js",
+    "play-rank.js",
     "lesson-view.js",
     "page-chrome.js",
     "game-clock.js",
