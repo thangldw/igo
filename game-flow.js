@@ -64,7 +64,7 @@ export function resume() {
         ? saved.dead.filter((/** @type {number} */ p) => Number.isInteger(p) && app.board[p])
         : []
     );
-    $('bot-level').value = ['easy', 'basic', 'search'].includes(saved.difficulty)
+    $('bot-level').value = ['easy', 'basic', 'search', 'mcts', 'master'].includes(saved.difficulty)
       ? saved.difficulty
       : 'easy';
     draw();
@@ -155,9 +155,21 @@ export function reply() {
     persist();
     draw();
   };
-  if ($('bot-level').value === 'search') {
+  const level = $('bot-level').value;
+  if (level === 'search' || level === 'mcts' || level === 'master') {
     search
-      .run({ type: 'move', board: app.board, size: app.n, history: app.history })
+      .run(
+        level === 'search'
+          ? { type: 'move', board: app.board, size: app.n, history: app.history }
+          : {
+              type: 'mcts',
+              board: app.board,
+              size: app.n,
+              history: app.history,
+              komi: app.komi,
+              timeMs: level === 'master' ? 4000 : 1500,
+            }
+      )
       .then((data) => {
         if (data.cancelled || currentEpoch !== app.epoch) return;
         if (data.error) {
@@ -165,7 +177,7 @@ export function reply() {
           message('Engine tìm kiếm lỗi; máy đã dùng mức Cơ bản cho lượt này.');
           return;
         }
-        applyReply(data.result.best.point);
+        applyReply(level === 'search' ? data.result.best.point : data.point);
       })
       .catch(() => {
         if (currentEpoch !== app.epoch) return;

@@ -1,9 +1,14 @@
 import { analyzePosition } from './search-engine.js';
 import { suggestDead } from './dead-stones.js';
 import { empty, move } from './engine.js';
+import { mctsMove } from './mcts.js';
 self.onmessage = ({ data }) => {
   try {
     if (data.type === 'dead') self.postMessage({ dead: suggestDead(data.board, data.size) });
+    else if (data.type === 'mcts')
+      self.postMessage(
+        mctsMove(data.board, data.size, 2, data.history, { komi: data.komi, timeMs: data.timeMs })
+      );
     else if (data.type === 'move')
       self.postMessage({ result: analyzePosition(data.board, data.size, 2, data.history) });
     else {

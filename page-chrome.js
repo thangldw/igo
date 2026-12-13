@@ -58,7 +58,7 @@ export function showGameChrome({ n, handicap }) {
   $('board-footer').hidden = false;
   $('guide-title').textContent = 'Kết thúc ván';
   $('description').textContent =
-    'Dễ: tập luật. Cơ bản: máy ưu tiên bắt và cứu quân. Tìm kiếm: máy xét cả cách đối thủ đáp. Máy có thể bỏ lượt; các mức chưa có hạng thi đấu.';
+    'Dễ: tập luật. Cơ bản: máy ưu tiên bắt và cứu quân. Tìm kiếm: máy xét cả cách đối thủ đáp. Mạnh/Rất mạnh: máy mô phỏng hàng nghìn ván tới cuối để chọn nước. Máy có thể bỏ lượt; hạng hiển thị là ước lượng nội bộ, không phải hạng thi đấu.';
   updateUrl({ play: '1', size: String(n) });
   $('previous').hidden = true;
   $('description').hidden = false;
@@ -71,7 +71,7 @@ export function showGameChrome({ n, handicap }) {
   $('size-help').textContent =
     n === 9
       ? '9×9: tập luật và bắt quân.'
-      : `${n}×${n}: ${n === 13 ? 'tập quản lý nhiều nhóm' : 'tập chiến lược toàn bàn'}. Trên màn hình nhỏ, vuốt ngang bàn để xem các cột còn lại. Đổi bàn, chấp, komi hoặc đồng hồ trong mục “Ván mới”. Máy vẫn ở mức luyện cơ bản.`;
+      : `${n}×${n}: ${n === 13 ? 'tập quản lý nhiều nhóm' : 'tập chiến lược toàn bàn'}. Trên màn hình nhỏ, vuốt ngang bàn để xem các cột còn lại. Đổi bàn, chấp, komi hoặc đồng hồ trong mục “Ván mới”.`;
   document.querySelector('.workflow-help p').textContent =
     'Chọn mức máy, rồi nhấn giao điểm để đặt quân đen. Máy đáp bằng quân trắng. Khi hết nước có ích, bấm “Bỏ lượt”; hai lượt bỏ liên tiếp kết thúc ván.';
   $('next').hidden = true;
