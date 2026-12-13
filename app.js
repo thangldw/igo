@@ -260,10 +260,29 @@ $('resume-scoring').onclick = () => {
   resume();
 };
 
-$('analyze-game').onclick = () => {
+$('analyze-game').onclick = async () => {
   if (app.busy) return;
-  $('analysis-output').textContent = 'Đang tìm các quyết định cần xem lại…';
   const activeEpoch = app.epoch;
+  $('winrate-figure').hidden = true;
+  $('analysis-output').textContent = 'Đang ước lượng tỉ lệ thắng từng nước…';
+  try {
+    const graph = await search.run(
+      { type: 'graph', record: record() },
+      {
+        onProgress: (data) => {
+          if (activeEpoch === app.epoch)
+            $('analysis-output').textContent =
+              `Đang ước lượng nước ${data.progress}/${data.total}…`;
+        },
+      }
+    );
+    if (graph.cancelled || activeEpoch !== app.epoch) return;
+    if (!graph.error) renderWinrate(graph.graph, graph.mistakes);
+  } catch {
+    // The move list below still runs; the chart is optional.
+  }
+  if (activeEpoch !== app.epoch) return;
+  $('analysis-output').textContent = 'Đang tìm các quyết định cần xem lại…';
   search
     .run(
       { type: 'review', record: record() },
@@ -307,3 +326,37 @@ function renderRank() {
 }
 renderRank();
 $('bot-level').addEventListener('change', renderRank);
+
+/** Black-winrate line chart with the biggest drops marked. @param {number[]} graph @param {{ move: number, point: number, drop: number }[]} mistakes */
+function renderWinrate(graph, mistakes) {
+  const w = 320,
+    h = 120,
+    pad = 4,
+    x = (/** @type {number} */ k) => pad + (k / Math.max(1, graph.length - 1)) * (w - pad * 2),
+    y = (/** @type {number} */ v) => pad + (1 - v) * (h - pad * 2);
+  const line = graph
+    .map((v, k) => `${k ? 'L' : 'M'}${x(k).toFixed(1)},${y(v).toFixed(1)}`)
+    .join('');
+  const area = `${line}L${x(graph.length - 1).toFixed(1)},${y(0)}L${x(0)},${y(0)}Z`;
+  const dots = mistakes
+    .map(
+      (m) =>
+        `<circle cx="${x(m.move).toFixed(1)}" cy="${y(graph[m.move]).toFixed(1)}" r="4" class="wr-mistake"><title>Nước ${m.move}</title></circle>`
+    )
+    .join('');
+  $('winrate-chart').innerHTML =
+    `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Tỉ lệ thắng của Đen theo nước">` +
+    `<line x1="0" x2="${w}" y1="${y(0.5)}" y2="${y(0.5)}" class="wr-mid"/>` +
+    `<path d="${area}" class="wr-area"/><path d="${line}" class="wr-line"/>${dots}</svg>`;
+  $('winrate-mistakes').textContent = mistakes.length
+    ? 'Nước làm tỉ lệ thắng giảm nhiều nhất: ' +
+      mistakes
+        .map(
+          (m) =>
+            `nước ${m.move} (${m.point === -1 ? 'bỏ lượt' : pointName(m.point)}, −${Math.round(m.drop * 100)}%)`
+        )
+        .join('; ') +
+      '.'
+    : 'Không có nước nào làm tỉ lệ thắng giảm rõ rệt.';
+  $('winrate-figure').hidden = false;
+}

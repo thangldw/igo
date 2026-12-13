@@ -129,8 +129,8 @@
                     <option value="easy">Dễ · mới học</option>
                     <option value="search">Tìm kiếm · xét cách đối thủ đáp</option>
                     <option value="basic">Cơ bản · ưu tiên bắt và cứu quân</option>
-                    <option value="mcts">Mạnh · mô phỏng hàng nghìn ván (~1,5 giây)</option>
-                    <option value="master">Rất mạnh · mô phỏng sâu hơn (~4 giây)</option>
+                    <option value="mcts">Mạnh · Monte Carlo (~1,5 giây)</option>
+                    <option value="master">Rất mạnh · Monte Carlo (~4 giây)</option>
                   </select></label
                 >
               </div>
@@ -213,11 +213,15 @@
             <details id="analysis-panel" hidden>
               <summary>Phân tích sau ván</summary>
               <p>
-                Engine nội bộ xét tối đa 6 nước mỗi bên, sâu 2 lượt. Gợi ý và chênh lệch là đánh giá
-                gần đúng, không phải điểm cuối ván, xác suất thắng hay hạng kyu/dan. Hãy thử biến và
-                kiểm tra kết luận.
+                Biểu đồ là tỉ lệ thắng của Đen (bạn) sau mỗi nước, ước lượng bằng mô phỏng ngẫu
+                nhiên tới cuối ván, nên có nhiễu. Danh sách bên dưới là nước engine nội bộ (sâu 2
+                lượt) gợi ý xem lại. Hãy thử biến và kiểm tra kết luận.
               </p>
-              <button id="analyze-game">Tìm quyết định cần xem lại</button>
+              <button id="analyze-game">Phân tích ván này</button>
+              <figure id="winrate-figure" class="winrate-figure" hidden>
+                <div id="winrate-chart"></div>
+                <figcaption id="winrate-mistakes"></figcaption>
+              </figure>
               <p id="analysis-output" role="status"></p>
             </details>
             <p id="size-help" class="size-help" hidden aria-live="polite"></p>

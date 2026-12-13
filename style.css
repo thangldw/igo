@@ -1185,3 +1185,34 @@ main {
     display: none;
   }
 }
+
+.winrate-figure {
+  margin: 12px 0 0;
+}
+.winrate-figure svg {
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  background: #1f1a12;
+}
+.winrate-figure .wr-mid {
+  stroke: #ffffff33;
+  stroke-dasharray: 3 4;
+}
+.winrate-figure .wr-area {
+  fill: #f2c66d22;
+}
+.winrate-figure .wr-line {
+  fill: none;
+  stroke: #f2c66d;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.winrate-figure .wr-mistake {
+  fill: #e0563b;
+  stroke: #1f1a12;
+  stroke-width: 1.5;
+}
+.winrate-figure figcaption {
+  margin-top: 8px;
+}

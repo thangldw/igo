@@ -1,7 +1,8 @@
 import { analyzePosition } from './search-engine.js';
 import { suggestDead } from './dead-stones.js';
 import { empty, move } from './engine.js';
-import { mctsMove } from './mcts.js';
+import { mctsMove, winrate } from './mcts.js';
+import { handicapPoints, recordKomi } from './game-record.js';
 self.onmessage = ({ data }) => {
   try {
     if (data.type === 'dead') self.postMessage({ dead: suggestDead(data.board, data.size) });
@@ -9,7 +10,33 @@ self.onmessage = ({ data }) => {
       self.postMessage(
         mctsMove(data.board, data.size, 2, data.history, { komi: data.komi, timeMs: data.timeMs })
       );
-    else if (data.type === 'move')
+    else if (data.type === 'graph') {
+      // Black's winrate after every move, by plain playouts; the biggest drops on Black's moves are mistakes.
+      const { record } = data,
+        n = record.size,
+        komi = recordKomi(record),
+        playouts = n <= 9 ? 96 : n <= 13 ? 48 : 24;
+      let board = empty(n);
+      for (const p of handicapPoints(n, record.handicap || 0)) board[p] = 1;
+      const history = [board.join('')],
+        graph = [winrate(board, n, record.handicap ? 2 : 1, komi, { playouts })],
+        drops = [];
+      for (let k = 0; k < record.moves.length; k++) {
+        const m = record.moves[k];
+        if (m.point !== -1) {
+          const r = move(board, m.point, m.color, n, history);
+          if (r.error) throw Error(r.error);
+          board = r.board;
+          history.push(board.join(''));
+        }
+        graph.push(winrate(board, n, 3 - m.color, komi, { playouts, seed: k + 11 }));
+        if (m.color === 1)
+          drops.push({ move: k + 1, point: m.point, drop: graph[k] - graph[k + 1] });
+        self.postMessage({ progress: k + 1, total: record.moves.length });
+      }
+      drops.sort((a, b) => b.drop - a.drop);
+      self.postMessage({ graph, mistakes: drops.filter((d) => d.drop >= 0.12).slice(0, 3) });
+    } else if (data.type === 'move')
       self.postMessage({ result: analyzePosition(data.board, data.size, 2, data.history) });
     else {
       const { record } = data;
