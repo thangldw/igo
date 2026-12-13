@@ -17,6 +17,7 @@ import {
 import { $, app, current, message, pointName, targets } from './play-state.js';
 import { playGameMove, toggleDeadGroup } from './game-flow.js';
 import { playLessonMove } from './lesson-flow.js';
+import { feel } from './game-feel.js';
 
 function scoreDetails() {
   const s = areaScore(app.board, app.n, [...app.deadStones], app.komi);
@@ -71,8 +72,23 @@ export function draw() {
       'aria-label',
       `${coordinate(i, app.n)}: ${colorName(app.board[i])}${liberties.includes(i) ? ', khí' : ''}`
     );
-    if (app.board[i]) appendStone(button, app.board[i], app.last === i);
-    else if (liberties.includes(i)) button.append(span('liberty'));
+    const since = Date.now() - feel.at;
+    if (app.board[i]) {
+      const stone = appendStone(button, app.board[i], app.last === i);
+      // Keep animations continuous across redraws by offsetting them by the time already elapsed.
+      if (app.mode === 'game' && i === feel.point && since < 400) {
+        stone.classList.add('placed');
+        stone.style.animationDelay = `-${since}ms`;
+      }
+    } else if (app.mode === 'game' && since < 600) {
+      const gone = feel.captured.find((g) => g.point === i);
+      if (gone) {
+        const ghost = appendStone(button, gone.color, false);
+        ghost.classList.add('captured-ghost');
+        ghost.style.animationDelay = `-${since}ms`;
+      }
+    }
+    if (!app.board[i] && liberties.includes(i)) button.append(span('liberty'));
     button.onclick = () => click(i);
     appendEdgeLabels(button, i, app.n);
     root.append(button);

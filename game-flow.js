@@ -7,6 +7,7 @@ import { readItem, writeItem } from './lesson-storage.js';
 import { $, app, clock, message, search } from './play-state.js';
 import { load, navigation } from './lesson-flow.js';
 import { draw } from './board-draw.js';
+import { feel, play } from './game-feel.js';
 
 export function record() {
   return {
@@ -120,6 +121,14 @@ export function saveTurn() {
 
 /** @param {any} result a legal move result from engine.move @param {number} i @param {number} c */
 function apply(result, i, c) {
+  feel.at = Date.now();
+  feel.point = i;
+  feel.captured = [];
+  if (result.captured)
+    for (let p = 0; p < app.board.length; p++)
+      if (app.board[p] === 3 - c && !result.board[p])
+        feel.captured.push({ point: p, color: 3 - c });
+  play(result.captured ? 'capture' : 'stone', result.captured);
   app.gameMoves.push({ color: c, point: i });
   app.board = result.board;
   app.history.push(app.board.join(''));
@@ -229,6 +238,7 @@ export function start(save = true) {
 }
 
 export function finish() {
+  if (!app.ended) play('end');
   app.ended = true;
   app.pendingPoint = -1;
   message(

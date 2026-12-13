@@ -2,6 +2,7 @@ import { lessons } from './lessons.js';
 import { GAME_KEY, REVIEW_GAME_KEY, recordSgf } from './game-record.js';
 import { analysisSummary, resultCode, resultText } from './game-text.js';
 import { areaScore } from './area-score.js';
+import { setSound, soundOn } from './game-feel.js';
 import { loadLessonId, readItem, writeItem } from './lesson-storage.js';
 import { $, app, clock, current, message, pointName, search } from './play-state.js';
 import {
@@ -262,3 +263,6 @@ $('analyze-game').onclick = () => {
           `Không tải được engine phân tích: ${e.message || 'không có chi tiết lỗi'}`;
     });
 };
+
+/** @type {HTMLInputElement} */ ($('sound-on')).checked = soundOn();
+$('sound-on').onchange = () => setSound(/** @type {HTMLInputElement} */ ($('sound-on')).checked);

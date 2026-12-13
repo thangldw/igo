@@ -10,6 +10,7 @@
     "lesson-flow.js",
     "game-flow.js",
     "lesson-storage.js",
+    "game-feel.js",
     "lesson-view.js",
     "page-chrome.js",
     "game-clock.js",
