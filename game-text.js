@@ -1,6 +1,24 @@
 // Pure text formatting for the play page.
 
 /**
+ * SGF RE value for an area score (black/white include komi).
+ * @param {{ black: number, white: number }} s
+ */
+export function resultCode(s) {
+  if (s.black === s.white) return '0';
+  return `${s.black > s.white ? 'B' : 'W'}+${Math.abs(s.black - s.white)}`;
+}
+
+/** Vietnamese headline for an SGF RE value such as "B+12.5". @param {string} code */
+export function resultText(code) {
+  if (code === '0') return 'Hòa';
+  const m = /^([BW])\+(.+)$/.exec(code);
+  if (!m) return code;
+  const who = m[1] === 'B' ? 'Đen (bạn)' : 'Trắng (máy)';
+  return `${who} thắng ${m[2].replace('.', ',')} điểm`;
+}
+
+/**
  * Area-score summary shown while marking dead stones.
  * @param {{ blackStones: number, blackLand: number, black: number, whiteStones: number,
  *   whiteLand: number, white: number, neutral: number }} s

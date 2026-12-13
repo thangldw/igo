@@ -16,6 +16,7 @@ export function record() {
     ...(app.handicap ? { handicap: app.handicap } : {}),
     komi: app.komi,
     moves: app.gameMoves,
+    ...(app.result ? { result: app.result, dead: [...app.deadStones] } : {}),
   };
 }
 
@@ -56,13 +57,20 @@ export function resume() {
     app.passes = state.passes;
     app.snapshots = state.snapshots;
     app.ended = state.ended;
+    app.result =
+      state.ended && /^(0|[BW]\+\d+(\.5)?)$/.test(saved.result || '') ? saved.result : '';
+    app.deadStones = new Set(
+      app.result && Array.isArray(saved.dead)
+        ? saved.dead.filter((/** @type {number} */ p) => Number.isInteger(p) && app.board[p])
+        : []
+    );
     $('bot-level').value = ['easy', 'basic', 'search'].includes(saved.difficulty)
       ? saved.difficulty
       : 'easy';
     draw();
     persist();
     message('Đã tiếp tục ván đã lưu.');
-    if (app.ended) finish();
+    if (app.ended && !app.result) finish();
     else if (state.next === 2) reply();
   } catch {
     if (app.mode === 'lesson') load(0);
@@ -73,7 +81,7 @@ export function resume() {
 /** While scoring, clicking a stone toggles its whole group between alive and dead. */
 /** @param {number} i */
 export function toggleDeadGroup(i) {
-  if (!app.board[i]) return;
+  if (!app.board[i] || app.result) return;
   const remove = app.deadStones.has(i);
   for (const p of group(app.board, i, app.n).stones)
     remove ? app.deadStones.delete(p) : app.deadStones.add(p);
@@ -187,6 +195,7 @@ export function start(save = true) {
   app.gameMoves = [];
   $('analysis-output').textContent = '';
   app.deadStones.clear();
+  app.result = '';
   app.pendingPoint = -1;
   app.history = [app.board.join('')];
   app.snapshots = [];

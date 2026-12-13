@@ -177,20 +177,28 @@
               </details>
             </div>
             <section id="scoring-panel" hidden>
-              <h3>Kiểm tra điểm cuối ván</h3>
-              <p>
+              <h3>Kết thúc ván</h3>
+              <p id="score-result" class="score-result" role="status"></p>
+              <p id="score-hint">
                 Nhấn một nhóm để đánh dấu/bỏ đánh dấu quân chết. Màu trên vùng trống chỉ đất của mỗi
-                bên. Nếu còn tranh chấp, hãy chơi tiếp.
+                bên. Khi đã đúng, bấm “Chốt kết quả”.
               </p>
-              <p id="score-detail" role="status"></p>
-              <button id="suggest-dead">Gợi ý quân chết</button>
-              <button id="resume-scoring">Chơi tiếp để giải quyết tranh chấp</button>
+              <div class="score-actions">
+                <button id="confirm-score" class="primary">Chốt kết quả</button
+                ><button id="suggest-dead">Gợi ý quân chết</button
+                ><button id="resume-scoring">Chơi tiếp để giải quyết tranh chấp</button
+                ><button id="reopen-score" hidden>Sửa lại quân chết</button>
+              </div>
               <p id="dead-status" role="status"></p>
-              <p>
-                Đếm diện tích: quân sống + đất, Trắng thêm komi 6,5. Không cộng quân đã bắt lần nữa.
-                “Gợi ý quân chết” ước lượng từ các ván mô phỏng ngẫu nhiên, không phải chứng minh;
-                hãy kiểm tra từng nhóm, nhất là seki và nhóm còn tranh chấp.
-              </p>
+              <details class="score-breakdown">
+                <summary>Cách tính điểm</summary>
+                <p id="score-detail"></p>
+                <p>
+                  Đếm diện tích: quân sống + đất, Trắng thêm komi. Không cộng quân đã bắt lần nữa.
+                  “Gợi ý quân chết” ước lượng từ các ván mô phỏng ngẫu nhiên, không phải chứng minh;
+                  hãy kiểm tra từng nhóm, nhất là seki và nhóm còn tranh chấp.
+                </p>
+              </details>
             </section>
             <details id="analysis-panel" hidden>
               <summary>Phân tích sau ván</summary>

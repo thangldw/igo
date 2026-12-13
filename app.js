@@ -1,6 +1,7 @@
 import { lessons } from './lessons.js';
 import { GAME_KEY, REVIEW_GAME_KEY, recordSgf } from './game-record.js';
-import { analysisSummary } from './game-text.js';
+import { analysisSummary, resultCode, resultText } from './game-text.js';
+import { areaScore } from './area-score.js';
 import { loadLessonId, readItem, writeItem } from './lesson-storage.js';
 import { $, app, clock, current, message, pointName, search } from './play-state.js';
 import {
@@ -96,8 +97,9 @@ $('undo').onclick = () => {
   app.captures = s.captures;
   app.passes = s.passes;
   app.gameMoves = app.gameMoves.slice(0, s.moveCount);
-  persist();
   app.ended = false;
+  app.result = '';
+  persist();
   app.selected = -1;
   message('Đã lùi cả lượt của bạn và máy.');
   draw();
@@ -212,7 +214,21 @@ $('suggest-dead').onclick = () => {
     });
 };
 
+$('confirm-score').onclick = () => {
+  app.result = resultCode(areaScore(app.board, app.n, [...app.deadStones], app.komi));
+  persist();
+  draw();
+  message(`Đã chốt: ${resultText(app.result)}. Kết quả được ghi vào SGF.`);
+};
+
+$('reopen-score').onclick = () => {
+  app.result = '';
+  persist();
+  draw();
+};
+
 $('resume-scoring').onclick = () => {
+  app.result = '';
   while (app.gameMoves.at(-1)?.point === -1) app.gameMoves.pop();
   persist();
   resume();

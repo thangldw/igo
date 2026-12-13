@@ -6,7 +6,7 @@ export const DEFAULT_KOMI = 6.5,
 // Standard handicap points on the star points: corners first, then the sides, then the centre.
 /**
  * @typedef {{ color: number, point: number }} RecordMove
- * @typedef {{ version?: number, size: number, moves: RecordMove[], handicap?: number, komi?: number, difficulty?: string }} GameRecord
+ * @typedef {{ version?: number, size: number, moves: RecordMove[], handicap?: number, komi?: number, difficulty?: string, result?: string, dead?: number[] }} GameRecord
  */
 
 /** @param {number} size @param {number} count @returns {number[]} */
@@ -109,6 +109,7 @@ export function recordSgf(record) {
     stones = handicapPoints(record.size, record.handicap || 0);
   return (
     `(;FF[4]GM[1]CA[UTF-8]SZ[${record.size}]KM[${recordKomi(record)}]RU[Chinese]PB[Bạn]PW[${escape(record.difficulty || 'Máy luyện tập')}]` +
+    (record.result ? `RE[${escape(record.result)}]` : '') +
     (stones.length
       ? `HA[${stones.length}]AB${stones.map((/** @type {number} */ p) => `[${coord(p)}]`).join('')}`
       : '') +
