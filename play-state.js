@@ -20,7 +20,7 @@ export const search = createSearchClient();
  *   snapshots: Snapshot[], last: number, mode: 'lesson' | 'game', passes: number, ended: boolean,
  *   captures: number[], selected: number, hinted: boolean, busy: boolean, epoch: number,
  *   solved: boolean, lineStep: number, candidates: number[][], gameMoves: GameMove[],
- *   deadStones: Set<number>, pendingPoint: number, handicap: number, komi: number,
+ *   deadStones: Set<number>, result: string, pendingPoint: number, handicap: number, komi: number,
  *   rules: 'chinese' | 'japanese'
  * }} AppState
  */
@@ -47,6 +47,7 @@ export const app = {
   candidates: [],
   gameMoves: [],
   deadStones: new Set(),
+  result: '',
   pendingPoint: -1,
   handicap: 0,
   komi: 6.5,

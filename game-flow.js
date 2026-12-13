@@ -7,6 +7,7 @@ import { readItem, writeItem } from './lesson-storage.js';
 import { $, app, clock, message, search } from './play-state.js';
 import { load, navigation } from './lesson-flow.js';
 import { draw } from './board-draw.js';
+import { feel, play } from './game-feel.js';
 
 export function record() {
   return {
@@ -17,6 +18,7 @@ export function record() {
     komi: app.komi,
     ...(app.rules === 'japanese' ? { rules: app.rules } : {}),
     moves: app.gameMoves,
+    ...(app.result ? { result: app.result, dead: [...app.deadStones] } : {}),
   };
 }
 
@@ -59,13 +61,20 @@ export function resume() {
     app.passes = state.passes;
     app.snapshots = state.snapshots;
     app.ended = state.ended;
-    $('bot-level').value = ['easy', 'basic', 'search'].includes(saved.difficulty)
+    app.result =
+      state.ended && /^(0|[BW]\+\d+(\.5)?)$/.test(saved.result || '') ? saved.result : '';
+    app.deadStones = new Set(
+      app.result && Array.isArray(saved.dead)
+        ? saved.dead.filter((/** @type {number} */ p) => Number.isInteger(p) && app.board[p])
+        : []
+    );
+    $('bot-level').value = ['easy', 'basic', 'search', 'mcts', 'master'].includes(saved.difficulty)
       ? saved.difficulty
       : 'easy';
     draw();
     persist();
     message('Đã tiếp tục ván đã lưu.');
-    if (app.ended) finish();
+    if (app.ended && !app.result) finish();
     else if (state.next === 2) reply();
   } catch {
     if (app.mode === 'lesson') load(0);
@@ -76,7 +85,7 @@ export function resume() {
 /** While scoring, clicking a stone toggles its whole group between alive and dead. */
 /** @param {number} i */
 export function toggleDeadGroup(i) {
-  if (!app.board[i]) return;
+  if (!app.board[i] || app.result) return;
   const remove = app.deadStones.has(i);
   for (const p of group(app.board, i, app.n).stones)
     remove ? app.deadStones.delete(p) : app.deadStones.add(p);
@@ -115,6 +124,14 @@ export function saveTurn() {
 
 /** @param {any} result a legal move result from engine.move @param {number} i @param {number} c */
 function apply(result, i, c) {
+  feel.at = Date.now();
+  feel.point = i;
+  feel.captured = [];
+  if (result.captured)
+    for (let p = 0; p < app.board.length; p++)
+      if (app.board[p] === 3 - c && !result.board[p])
+        feel.captured.push({ point: p, color: 3 - c });
+  play(result.captured ? 'capture' : 'stone', result.captured);
   app.gameMoves.push({ color: c, point: i });
   app.board = result.board;
   app.history.push(app.board.join(''));
@@ -150,9 +167,21 @@ export function reply() {
     persist();
     draw();
   };
-  if ($('bot-level').value === 'search') {
+  const level = $('bot-level').value;
+  if (level === 'search' || level === 'mcts' || level === 'master') {
     search
-      .run({ type: 'move', board: app.board, size: app.n, history: app.history })
+      .run(
+        level === 'search'
+          ? { type: 'move', board: app.board, size: app.n, history: app.history }
+          : {
+              type: 'mcts',
+              board: app.board,
+              size: app.n,
+              history: app.history,
+              komi: app.komi,
+              timeMs: level === 'master' ? 4000 : 1500,
+            }
+      )
       .then((data) => {
         if (data.cancelled || currentEpoch !== app.epoch) return;
         if (data.error) {
@@ -160,7 +189,7 @@ export function reply() {
           message('Engine tìm kiếm lỗi; máy đã dùng mức Cơ bản cho lượt này.');
           return;
         }
-        applyReply(data.result.best.point);
+        applyReply(level === 'search' ? data.result.best.point : data.point);
       })
       .catch(() => {
         if (currentEpoch !== app.epoch) return;
@@ -190,6 +219,7 @@ export function start(save = true) {
   app.gameMoves = [];
   $('analysis-output').textContent = '';
   app.deadStones.clear();
+  app.result = '';
   app.pendingPoint = -1;
   app.history = [app.board.join('')];
   app.snapshots = [];
@@ -211,6 +241,7 @@ export function start(save = true) {
 }
 
 export function finish() {
+  if (!app.ended) play('end');
   app.ended = true;
   app.pendingPoint = -1;
   message(

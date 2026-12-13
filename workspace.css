@@ -573,44 +573,92 @@ body[data-mode='game'] #board-size {
   gap: 16px;
 }
 
-/* Vs. computer controls: setup selects in a two-column grid, actions grouped, options last. */
+/* Vs. computer controls, ordered by how often they are used: in-game turn actions,
+   move options, the live bot level, record actions, then a collapsed "new game" form
+   holding settings that only apply when a new game starts. */
 #game-controls {
   display: grid;
   gap: 16px;
 }
-#game-controls .ctl-setup {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-#game-controls .ctl-setup label {
+#game-controls label {
   flex-direction: column;
   align-items: stretch;
   gap: 4px;
 }
-#game-controls .ctl-setup select {
+#game-controls select {
   width: 100%;
 }
-#game-controls .ctl-setup label:nth-child(1),
-#game-controls .ctl-setup label:nth-child(2),
-#game-controls .ctl-setup label:nth-child(5) {
-  grid-column: 1 / -1;
-}
-#game-controls .ctl-actions {
+#game-controls .ctl-turn {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  padding-top: 16px;
-  border-top: 1px solid var(--color-border, #d1d7c9);
 }
-#game-controls .ctl-actions #review-game {
-  grid-column: 1 / -1;
+#game-controls .ctl-turn button {
+  font-weight: 600;
+  background: var(--color-surface, #fff);
 }
 #game-controls .ctl-options {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
+}
+#game-controls .ctl-options label {
+  flex-direction: row;
+  align-items: center;
+}
+#game-controls .ctl-record {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border, #d1d7c9);
+}
+#game-controls .ctl-record button {
+  border: 0;
+  padding: 6px 0;
+  color: var(--color-accent, #965025);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#game-controls .ctl-record button:hover {
+  background: none;
+}
+#game-controls #game-save-status {
+  flex-basis: 100%;
+  font-size: 0.875rem;
+  color: var(--color-text-muted, #5c6553);
+}
+#game-controls .ctl-newgame {
+  border: 1px solid var(--color-border, #d1d7c9);
+  border-radius: 8px;
+  padding: 0 14px;
+}
+#game-controls .ctl-newgame summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font-weight: 600;
+}
+#game-controls .ctl-newgame[open] {
+  padding-bottom: 14px;
+}
+#game-controls .ctl-setup {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+#game-controls .ctl-setup label:nth-child(1),
+#game-controls .ctl-setup label:nth-child(4) {
+  grid-column: 1 / -1;
+}
+#game-controls #new-game {
+  width: 100%;
+  font-weight: 600;
+  color: #fff;
+  border-color: var(--color-accent, #965025);
+  background: var(--color-accent, #965025);
 }
 
 .level-box {
@@ -851,4 +899,37 @@ body[data-mode='game'] #board-size {
   .sheet-backdrop {
     display: none;
   }
+}
+#game-controls .ctl-rank {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #2d2416, #4a3720);
+  color: #f6ead2;
+}
+#game-controls .ctl-rank > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+#game-controls .rank-label {
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+#game-controls #rank-name {
+  font-size: 1.35rem;
+  color: #f2c66d;
+}
+#game-controls .rank-stats {
+  font-size: 0.875rem;
+  opacity: 0.85;
+}
+#game-controls .rank-tip {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+  color: #f2c66d;
 }

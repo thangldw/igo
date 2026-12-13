@@ -57,7 +57,7 @@ test('scoreSummary reports the leader and uses a decimal comma for komi', () => 
     6.5
   );
   assert.match(text, /6,5 komi/);
-  assert.match(text, /Trắng hơn 4\.5 điểm/);
+  assert.match(text, /Trắng hơn 4,5 điểm/);
 });
 
 test('analysisSummary lists findings or explains that none were found', () => {

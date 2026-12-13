@@ -2,7 +2,7 @@
 
 import { group } from './engine.js';
 import { areaScore, territoryScore } from './area-score.js';
-import { scoreSummary, territorySummary } from './game-text.js';
+import { scoreSummary, territorySummary, resultCode, resultText } from './game-text.js';
 import { turnText, capturedText } from './lesson-view.js';
 import {
   coordinate,
@@ -17,16 +17,26 @@ import {
 import { $, app, current, message, pointName, targets } from './play-state.js';
 import { playGameMove, toggleDeadGroup } from './game-flow.js';
 import { playLessonMove } from './lesson-flow.js';
+import { feel } from './game-feel.js';
 
 function scoreDetails() {
   const dead = [...app.deadStones];
-  if (app.rules === 'japanese') {
-    const s = territoryScore(app.board, app.n, dead, app.captures, app.komi);
-    $('score-detail').textContent = territorySummary(s, app.komi);
-    return s;
-  }
-  const s = areaScore(app.board, app.n, dead, app.komi);
-  $('score-detail').textContent = scoreSummary(s, app.komi);
+  const japanese = app.rules === 'japanese';
+  const s = japanese
+    ? territoryScore(app.board, app.n, dead, app.captures, app.komi)
+    : areaScore(app.board, app.n, dead, app.komi);
+  $('score-detail').textContent = japanese
+    ? territorySummary(/** @type {any} */ (s), app.komi)
+    : scoreSummary(/** @type {any} */ (s), app.komi);
+  const locked = Boolean(app.result);
+  $('score-result').textContent = locked
+    ? `Kết quả: ${resultText(app.result)} (${app.result})`
+    : `Tạm tính: ${resultText(resultCode(s))}`;
+  $('score-result').classList.toggle('final', locked);
+  $('score-hint').hidden = $('suggest-dead').hidden = $('resume-scoring').hidden = locked;
+  $('confirm-score').hidden = locked;
+  /** @type {HTMLSelectElement} */ ($('score-rule')).disabled = locked;
+  $('reopen-score').hidden = !locked;
   return s;
 }
 
@@ -69,8 +79,23 @@ export function draw() {
       'aria-label',
       `${coordinate(i, app.n)}: ${colorName(app.board[i])}${liberties.includes(i) ? ', khí' : ''}`
     );
-    if (app.board[i]) appendStone(button, app.board[i], app.last === i);
-    else if (liberties.includes(i)) button.append(span('liberty'));
+    const since = Date.now() - feel.at;
+    if (app.board[i]) {
+      const stone = appendStone(button, app.board[i], app.last === i);
+      // Keep animations continuous across redraws by offsetting them by the time already elapsed.
+      if (app.mode === 'game' && i === feel.point && since < 400) {
+        stone.classList.add('placed');
+        stone.style.animationDelay = `-${since}ms`;
+      }
+    } else if (app.mode === 'game' && since < 600) {
+      const gone = feel.captured.find((g) => g.point === i);
+      if (gone) {
+        const ghost = appendStone(button, gone.color, false);
+        ghost.classList.add('captured-ghost');
+        ghost.style.animationDelay = `-${since}ms`;
+      }
+    }
+    if (!app.board[i] && liberties.includes(i)) button.append(span('liberty'));
     button.onclick = () => click(i);
     appendEdgeLabels(button, i, app.n);
     root.append(button);

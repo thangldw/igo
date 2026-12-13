@@ -10,6 +10,8 @@
     "lesson-flow.js",
     "game-flow.js",
     "lesson-storage.js",
+    "game-feel.js",
+    "play-rank.js",
     "lesson-view.js",
     "page-chrome.js",
     "side-sheet.js",
@@ -57,6 +59,7 @@
     "game-record.js",
     "area-score.js",
     "search-engine.js",
+    "mcts.js",
     "search-worker.js",
     "search-client.js"
   ],

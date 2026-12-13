@@ -1,6 +1,18 @@
 import { lessons } from './lessons.js';
 import { GAME_KEY, REVIEW_GAME_KEY, recordSgf } from './game-record.js';
-import { analysisSummary } from './game-text.js';
+import { analysisSummary, resultCode, resultText } from './game-text.js';
+import { areaScore, territoryScore } from './area-score.js';
+import { setSound, soundOn } from './game-feel.js';
+import {
+  dayStreak,
+  dropResult,
+  gameId,
+  loadResults,
+  rankName,
+  ratingFrom,
+  recordResult,
+  suggestion,
+} from './play-rank.js';
 import { loadLessonId, readItem, writeItem } from './lesson-storage.js';
 import { $, app, clock, current, message, pointName, search } from './play-state.js';
 import {
@@ -54,7 +66,10 @@ document
     load(savedLessonIndex());
   });
 
-$('new-game').onclick = () => start();
+$('new-game').onclick = () => {
+  start();
+  /** @type {HTMLDetailsElement} */ (document.querySelector('.ctl-newgame')).open = false;
+};
 
 $('retry').onclick = () => load(app.lesson);
 
@@ -105,8 +120,9 @@ $('undo').onclick = () => {
   app.captures = s.captures;
   app.passes = s.passes;
   app.gameMoves = app.gameMoves.slice(0, s.moveCount);
-  persist();
   app.ended = false;
+  app.result = '';
+  persist();
   app.selected = -1;
   message('Đã lùi cả lượt của bạn và máy.');
   draw();
@@ -153,7 +169,7 @@ $('bot-level').onchange = () => message('Đã đổi mức máy. Mức mới áp
 
 $('game-size').onchange = () => {
   $('size-help').textContent =
-    `Đã chọn ${$('game-size').value}×${$('game-size').value}. Bấm “Ván mới” để áp dụng; ván hiện tại giữ nguyên.`;
+    `Đã chọn ${$('game-size').value}×${$('game-size').value}. Bấm “Bắt đầu ván mới” để áp dụng; ván hiện tại giữ nguyên.`;
 };
 
 $('export-game').onclick = () => {
@@ -221,16 +237,69 @@ $('suggest-dead').onclick = () => {
     });
 };
 
+$('confirm-score').onclick = () => {
+  const dead = [...app.deadStones];
+  app.result = resultCode(
+    app.rules === 'japanese'
+      ? territoryScore(app.board, app.n, dead, app.captures, app.komi)
+      : areaScore(app.board, app.n, dead, app.komi)
+  );
+  persist();
+  draw();
+  const { before, after } = recordResult({
+    id: gameId(record()),
+    at: Date.now(),
+    level: $('bot-level').value,
+    size: app.n,
+    handicap: app.handicap,
+    result: app.result,
+    won: app.result.startsWith('B'),
+  });
+  const delta = after - before;
+  renderRank();
+  message(
+    `Đã chốt: ${resultText(app.result)}. Điểm hạng ${delta >= 0 ? '+' : ''}${delta} → ${rankName(after)}.`
+  );
+};
+
+$('reopen-score').onclick = () => {
+  dropResult(gameId(record()));
+  renderRank();
+  app.result = '';
+  persist();
+  draw();
+};
+
 $('resume-scoring').onclick = () => {
+  app.result = '';
   while (app.gameMoves.at(-1)?.point === -1) app.gameMoves.pop();
   persist();
   resume();
 };
 
-$('analyze-game').onclick = () => {
+$('analyze-game').onclick = async () => {
   if (app.busy) return;
-  $('analysis-output').textContent = 'Đang tìm các quyết định cần xem lại…';
   const activeEpoch = app.epoch;
+  $('winrate-figure').hidden = true;
+  $('analysis-output').textContent = 'Đang ước lượng tỉ lệ thắng từng nước…';
+  try {
+    const graph = await search.run(
+      { type: 'graph', record: record() },
+      {
+        onProgress: (data) => {
+          if (activeEpoch === app.epoch)
+            $('analysis-output').textContent =
+              `Đang ước lượng nước ${data.progress}/${data.total}…`;
+        },
+      }
+    );
+    if (graph.cancelled || activeEpoch !== app.epoch) return;
+    if (!graph.error) renderWinrate(graph.graph, graph.mistakes);
+  } catch {
+    // The move list below still runs; the chart is optional.
+  }
+  if (activeEpoch !== app.epoch) return;
+  $('analysis-output').textContent = 'Đang tìm các quyết định cần xem lại…';
   search
     .run(
       { type: 'review', record: record() },
@@ -255,3 +324,56 @@ $('analyze-game').onclick = () => {
           `Không tải được engine phân tích: ${e.message || 'không có chi tiết lỗi'}`;
     });
 };
+
+/** @type {HTMLInputElement} */ ($('sound-on')).checked = soundOn();
+$('sound-on').onchange = () => setSound(/** @type {HTMLInputElement} */ ($('sound-on')).checked);
+
+function renderRank() {
+  const results = loadResults(),
+    rating = ratingFrom(results),
+    wins = results.filter((g) => g.won).length,
+    streak = dayStreak(results);
+  $('rank-name').textContent = results.length ? rankName(rating) : 'chưa có';
+  $('rank-stats').textContent = results.length
+    ? `${results.length} ván · thắng ${wins} · ${streak ? `chuỗi ${streak} ngày` : 'chơi hôm nay để bắt đầu chuỗi'}`
+    : 'Chốt kết quả cuối ván để bắt đầu tính hạng.';
+  const tip = suggestion(results, $('bot-level').value);
+  $('rank-tip').textContent = tip;
+  $('rank-tip').hidden = !tip;
+}
+renderRank();
+$('bot-level').addEventListener('change', renderRank);
+
+/** Black-winrate line chart with the biggest drops marked. @param {number[]} graph @param {{ move: number, point: number, drop: number }[]} mistakes */
+function renderWinrate(graph, mistakes) {
+  const w = 320,
+    h = 120,
+    pad = 4,
+    x = (/** @type {number} */ k) => pad + (k / Math.max(1, graph.length - 1)) * (w - pad * 2),
+    y = (/** @type {number} */ v) => pad + (1 - v) * (h - pad * 2);
+  const line = graph
+    .map((v, k) => `${k ? 'L' : 'M'}${x(k).toFixed(1)},${y(v).toFixed(1)}`)
+    .join('');
+  const area = `${line}L${x(graph.length - 1).toFixed(1)},${y(0)}L${x(0)},${y(0)}Z`;
+  const dots = mistakes
+    .map(
+      (m) =>
+        `<circle cx="${x(m.move).toFixed(1)}" cy="${y(graph[m.move]).toFixed(1)}" r="4" class="wr-mistake"><title>Nước ${m.move}</title></circle>`
+    )
+    .join('');
+  $('winrate-chart').innerHTML =
+    `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Tỉ lệ thắng của Đen theo nước">` +
+    `<line x1="0" x2="${w}" y1="${y(0.5)}" y2="${y(0.5)}" class="wr-mid"/>` +
+    `<path d="${area}" class="wr-area"/><path d="${line}" class="wr-line"/>${dots}</svg>`;
+  $('winrate-mistakes').textContent = mistakes.length
+    ? 'Nước làm tỉ lệ thắng giảm nhiều nhất: ' +
+      mistakes
+        .map(
+          (m) =>
+            `nước ${m.move} (${m.point === -1 ? 'bỏ lượt' : pointName(m.point)}, −${Math.round(m.drop * 100)}%)`
+        )
+        .join('; ') +
+      '.'
+    : 'Không có nước nào làm tỉ lệ thắng giảm rõ rệt.';
+  $('winrate-figure').hidden = false;
+}
