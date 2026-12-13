@@ -65,7 +65,7 @@ export function resume() {
         ? saved.dead.filter((/** @type {number} */ p) => Number.isInteger(p) && app.board[p])
         : []
     );
-    $('bot-level').value = ['easy', 'basic', 'search', 'mcts', 'master', 'net'].includes(
+    $('bot-level').value = ['easy', 'basic', 'search', 'mcts', 'master', 'net', 'netpro'].includes(
       saved.difficulty
     )
       ? saved.difficulty
@@ -167,12 +167,18 @@ export function reply() {
     draw();
   };
   const level = $('bot-level').value;
-  if (level === 'search' || level === 'mcts' || level === 'master' || level === 'net') {
+  if (
+    level === 'search' ||
+    level === 'mcts' ||
+    level === 'master' ||
+    level === 'net' ||
+    level === 'netpro'
+  ) {
     search
       .run(
         level === 'search'
           ? { type: 'move', board: app.board, size: app.n, history: app.history }
-          : level === 'net'
+          : level === 'net' || level === 'netpro'
             ? {
                 type: 'net',
                 board: app.board,
@@ -180,6 +186,7 @@ export function reply() {
                 history: app.history,
                 komi: app.komi,
                 recent: app.gameMoves.slice(-5).map((m) => m.point),
+                timeMs: level === 'netpro' ? 3000 : 0,
               }
             : {
                 type: 'mcts',

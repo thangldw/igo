@@ -5,7 +5,15 @@ import { readItem, writeItem } from './lesson-storage.js';
 
 export const RANK_KEY = 'igo-rank-v1';
 /** Nominal bot strength per level on 9x9. */
-export const BOT_RATING = { easy: 0, basic: 300, search: 600, mcts: 1000, master: 1300, net: 2000 };
+export const BOT_RATING = {
+  easy: 0,
+  basic: 300,
+  search: 600,
+  mcts: 1000,
+  master: 1300,
+  net: 2000,
+  netpro: 2300,
+};
 const START = 500;
 
 /** @typedef {{ id: string, at: number, level: string, size: number, handicap: number, result: string, won: boolean }} GameResult */
@@ -63,7 +71,7 @@ export function dayStreak(results, now = Date.now()) {
 /** @param {GameResult[]} results @param {string} level */
 export function suggestion(results, level) {
   const recent = results.filter((g) => g.level === level).slice(-3);
-  const order = ['easy', 'basic', 'search', 'mcts', 'master', 'net'],
+  const order = ['easy', 'basic', 'search', 'mcts', 'master', 'net', 'netpro'],
     next = order[order.indexOf(level) + 1];
   if (recent.length === 3 && recent.every((g) => g.won) && next)
     return 'Bạn thắng 3 ván liền ở mức này. Thử mức máy cao hơn.';

@@ -3,13 +3,17 @@ import { suggestDead } from './dead-stones.js';
 import { empty, move } from './engine.js';
 import { mctsMove, winrate } from './mcts.js';
 import { handicapPoints, recordKomi } from './game-record.js';
-import { loadNet, netMove } from './katago-bot.js';
+import { loadNet, netMove, netSearch } from './katago-bot.js';
 self.onmessage = async ({ data }) => {
   try {
     if (data.type === 'net') {
       const net = await loadNet();
       self.postMessage(
-        netMove(net, data.board, data.size, 2, data.history, data.recent, data.komi)
+        data.timeMs
+          ? netSearch(net, data.board, data.size, 2, data.history, data.recent, data.komi, {
+              timeMs: data.timeMs,
+            })
+          : netMove(net, data.board, data.size, 2, data.history, data.recent, data.komi)
       );
       return;
     }

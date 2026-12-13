@@ -2,7 +2,7 @@
 // enough to rank moves by policy and read the side-to-move win probability. Runs at the actual
 // board size (no padding to 19x19); ladder and pass-alive input features are left at zero.
 
-/** @typedef {{ kind: 'conv', ky: number, kx: number, ic: number, oc: number, w: Float32Array }} Conv */
+/** @typedef {{ kind: 'conv', ky: number, kx: number, ic: number, oc: number, wt: Float32Array }} Conv */
 /** @typedef {{ kind: 'bn', c: number, scale: Float32Array, shift: Float32Array }} Norm */
 /** @typedef {{ kind: 'mat', ic: number, oc: number, w: Float32Array }} Mat */
 
@@ -43,15 +43,9 @@ export function parseNet(text) {
       oc = t.int();
     t.int();
     t.int();
-    // File order is [y][x][ic][oc]; store as [oc][ic][y][x].
-    const raw = t.floats(ky * kx * ic * oc),
-      w = new Float32Array(raw.length);
-    for (let y = 0; y < ky; y++)
-      for (let x = 0; x < kx; x++)
-        for (let i = 0; i < ic; i++)
-          for (let o = 0; o < oc; o++)
-            w[((o * ic + i) * ky + y) * kx + x] = raw[((y * kx + x) * ic + i) * oc + o];
-    return /** @type {Conv} */ ({ kind: 'conv', ky, kx, ic, oc, w });
+    // File order is [y][x][ic][oc], which is what the channel-last convolution wants.
+    const wt = t.floats(ky * kx * ic * oc);
+    return /** @type {Conv} */ ({ kind: 'conv', ky, kx, ic, oc, wt });
   };
   const norm = () => {
     t.word();
@@ -156,36 +150,40 @@ export function parseNet(text) {
   };
 }
 
-/** Convolution with zero padding over an n×n plane stack. @param {Conv} c @param {Float32Array} x @param {number} n */
+/**
+ * Convolution with zero padding over an n×n plane stack (channel-major in and out). Internally
+ * channel-last so the inner loop runs over output channels with the weights in file order, and
+ * zero inputs (common after ReLU) are skipped.
+ * @param {Conv} c @param {Float32Array} x @param {number} n
+ */
 function convolve(c, x, n) {
   const area = n * n,
-    out = new Float32Array(c.oc * area),
-    ry = (c.ky - 1) >> 1,
-    rx = (c.kx - 1) >> 1;
-  for (let o = 0; o < c.oc; o++) {
-    const ob = o * area;
-    for (let i = 0; i < c.ic; i++) {
-      const ib = i * area,
-        wb = (o * c.ic + i) * c.ky * c.kx;
-      for (let ky = 0; ky < c.ky; ky++) {
-        const dy = ky - ry,
-          y0 = Math.max(0, -dy),
-          y1 = Math.min(n, n - dy);
-        for (let kx = 0; kx < c.kx; kx++) {
-          const w = c.w[wb + ky * c.kx + kx];
-          if (w === 0) continue;
-          const dx = kx - rx,
-            x0 = Math.max(0, -dx),
-            x1 = Math.min(n, n - dx);
-          for (let y = y0; y < y1; y++) {
-            const orow = ob + y * n,
-              irow = ib + (y + dy) * n + dx;
-            for (let xx = x0; xx < x1; xx++) out[orow + xx] += w * x[irow + xx];
+    { ic, oc, ky, kx, wt } = c,
+    pad = (ky - 1) >> 1,
+    P = n + 2 * pad,
+    inH = new Float32Array(P * P * ic),
+    outH = new Float32Array(area * oc);
+  for (let i = 0; i < ic; i++)
+    for (let y = 0; y < n; y++)
+      for (let xx = 0; xx < n; xx++)
+        inH[((y + pad) * P + xx + pad) * ic + i] = x[i * area + y * n + xx];
+  for (let y = 0; y < n; y++)
+    for (let xx = 0; xx < n; xx++) {
+      const ob = (y * n + xx) * oc;
+      for (let dy = 0; dy < ky; dy++)
+        for (let dx = 0; dx < kx; dx++) {
+          const ib = ((y + dy) * P + xx + dx) * ic,
+            wb = (dy * kx + dx) * ic * oc;
+          for (let i = 0; i < ic; i++) {
+            const a = inH[ib + i];
+            if (a === 0) continue;
+            const wr = wb + i * oc;
+            for (let o = 0; o < oc; o++) outH[ob + o] += a * wt[wr + o];
           }
         }
-      }
     }
-  }
+  const out = new Float32Array(oc * area);
+  for (let p = 0; p < area; p++) for (let o = 0; o < oc; o++) out[o * area + p] = outH[p * oc + o];
   return out;
 }
 

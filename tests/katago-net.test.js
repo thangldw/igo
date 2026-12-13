@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { parseNet } from '../katago-net.js';
-import { netMove } from '../katago-bot.js';
+import { netMove, netSearch } from '../katago-bot.js';
 
 const net = parseNet(
   gunzipSync(readFileSync(new URL('../models/kata1-b6c96.txt.gz', import.meta.url))).toString()
@@ -32,4 +32,21 @@ test('KataGo bot passes after the opponent passes on a settled board', () => {
   for (let r = 0; r < 9; r++) b[r * 9 + 4] = r % 2 ? 1 : 2;
   const r = netMove(net, b, 9, 2, [b.join('')], [10, -1], 6.5);
   assert.equal(r.point, -1);
+});
+
+test('network-guided search still captures and reports visits', () => {
+  const b = new Array(81).fill(0);
+  b[at('E', 5)] = 2;
+  b[at('E', 6)] = 1;
+  b[at('D', 5)] = 1;
+  b[at('F', 5)] = 1;
+  b[at('C', 3)] = 2;
+  b[at('G', 7)] = 2;
+  const r = netSearch(net, b, 9, 1, [b.join('')], [at('F', 5), at('G', 7)], 6.5, {
+    maxVisits: 24,
+    timeMs: 1e9,
+  });
+  assert.equal(r.point, at('E', 4));
+  assert.equal(r.visits, 24);
+  assert.ok(r.winrate > 0.5);
 });
