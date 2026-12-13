@@ -42,7 +42,10 @@ document
     load(savedLessonIndex());
   });
 
-$('new-game').onclick = () => start();
+$('new-game').onclick = () => {
+  start();
+  /** @type {HTMLDetailsElement} */ (document.querySelector('.ctl-newgame')).open = false;
+};
 
 $('retry').onclick = () => load(app.lesson);
 
@@ -141,7 +144,7 @@ $('bot-level').onchange = () => message('Đã đổi mức máy. Mức mới áp
 
 $('game-size').onchange = () => {
   $('size-help').textContent =
-    `Đã chọn ${$('game-size').value}×${$('game-size').value}. Bấm “Ván mới” để áp dụng; ván hiện tại giữ nguyên.`;
+    `Đã chọn ${$('game-size').value}×${$('game-size').value}. Bấm “Bắt đầu ván mới” để áp dụng; ván hiện tại giữ nguyên.`;
 };
 
 $('export-game').onclick = () => {

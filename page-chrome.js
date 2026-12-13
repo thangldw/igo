@@ -71,7 +71,7 @@ export function showGameChrome({ n, handicap }) {
   $('size-help').textContent =
     n === 9
       ? '9×9: tập luật và bắt quân.'
-      : `${n}×${n}: ${n === 13 ? 'tập quản lý nhiều nhóm' : 'tập chiến lược toàn bàn'}. Trên màn hình nhỏ, vuốt ngang bàn để xem các cột còn lại. Đổi kích thước chỉ áp dụng khi bấm “Ván mới”. Máy vẫn ở mức luyện cơ bản.`;
+      : `${n}×${n}: ${n === 13 ? 'tập quản lý nhiều nhóm' : 'tập chiến lược toàn bàn'}. Trên màn hình nhỏ, vuốt ngang bàn để xem các cột còn lại. Đổi bàn, chấp, komi hoặc đồng hồ trong mục “Ván mới”. Máy vẫn ở mức luyện cơ bản.`;
   document.querySelector('.workflow-help p').textContent =
     'Chọn mức máy, rồi nhấn giao điểm để đặt quân đen. Máy đáp bằng quân trắng. Khi hết nước có ích, bấm “Bỏ lượt”; hai lượt bỏ liên tiếp kết thúc ván.';
   $('next').hidden = true;
