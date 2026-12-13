@@ -243,6 +243,9 @@ $('confirm-score').onclick = () => {
   message(
     `Đã chốt: ${resultText(app.result)}. Điểm hạng ${delta >= 0 ? '+' : ''}${delta} → ${rankName(after)}.`
   );
+  // After a win, the portfolio's shared support dialog may ask; it limits itself to once a day.
+  if (app.result.startsWith('B'))
+    /** @type {any} */ (window).thangSupport?.prompt('game_won', { delay: 1500 });
 };
 
 $('reopen-score').onclick = () => {
