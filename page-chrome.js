@@ -58,7 +58,7 @@ export function showGameChrome({ n, handicap }) {
   $('board-footer').hidden = false;
   $('guide-title').textContent = 'Kết thúc ván';
   $('description').textContent =
-    'Dễ: tập luật. Cơ bản: máy ưu tiên bắt và cứu quân. Tìm kiếm: máy xét cả cách đối thủ đáp. Mạnh/Rất mạnh: máy mô phỏng hàng nghìn ván tới cuối để chọn nước. Máy có thể bỏ lượt; hạng hiển thị là ước lượng nội bộ, không phải hạng thi đấu.';
+    'Dễ: tập luật. Cơ bản: máy ưu tiên bắt và cứu quân. Tìm kiếm: máy xét cả cách đối thủ đáp. Mạnh/Rất mạnh: máy mô phỏng hàng nghìn ván tới cuối để chọn nước. AI: mạng nơ-ron KataGo nhỏ (b6c96) chạy ngay trong trình duyệt, đánh theo trực giác của mạng, không đọc sâu. Máy có thể bỏ lượt; hạng hiển thị là ước lượng nội bộ, không phải hạng thi đấu.';
   updateUrl({ play: '1', size: String(n) });
   $('previous').hidden = true;
   $('description').hidden = false;
