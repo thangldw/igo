@@ -26,7 +26,7 @@ export function resultText(code) {
  */
 export function scoreSummary(s, komi) {
   const komiText = String(komi).replace('.', ',');
-  return `Đen: ${s.blackStones} quân sống + ${s.blackLand} đất = ${s.black}. Trắng: ${s.whiteStones} quân sống + ${s.whiteLand} đất + ${komiText} komi = ${s.white}. Trung lập: ${s.neutral}. Theo dấu quân chết bạn chọn, ${s.black > s.white ? 'Đen' : 'Trắng'} hơn ${Math.abs(s.black - s.white)} điểm.`;
+  return `Đen: ${s.blackStones} quân sống + ${s.blackLand} đất = ${String(s.black).replace('.', ',')}. Trắng: ${s.whiteStones} quân sống + ${s.whiteLand} đất + ${komiText} komi = ${String(s.white).replace('.', ',')}. Trung lập: ${s.neutral}. Theo dấu quân chết bạn chọn, ${s.black === s.white ? 'hai bên hòa điểm' : `${s.black > s.white ? 'Đen' : 'Trắng'} hơn ${String(Math.abs(s.black - s.white)).replace('.', ',')} điểm`}.`;
 }
 
 /**
