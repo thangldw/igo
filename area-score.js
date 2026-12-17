@@ -49,3 +49,28 @@ export function areaScore(board, n, dead = [], komi = 6.5) {
     white: whiteStones + whiteLand + komi,
   };
 }
+
+/**
+ * Japanese-style territory score: surrounded empty points plus prisoners. Prisoners are the
+ * stones each side captured during play plus the opponent's stones marked dead.
+ * Living stones and neutral points (dame) count for nobody.
+ * @param {import('./types.js').Board} board @param {number} n @param {number[]} [dead]
+ * @param {number[]} [captures] stones captured by [Black, White] @param {number} [komi]
+ */
+export function territoryScore(board, n, dead = [], captures = [0, 0], komi = 6.5) {
+  const area = areaScore(board, n, dead, komi);
+  const deadBlack = dead.filter((i) => board[i] === 1).length,
+    deadWhite = dead.filter((i) => board[i] === 2).length;
+  const blackPrisoners = (captures[0] || 0) + deadWhite,
+    whitePrisoners = (captures[1] || 0) + deadBlack;
+  return {
+    owners: area.owners,
+    blackLand: area.blackLand,
+    whiteLand: area.whiteLand,
+    neutral: area.neutral,
+    blackPrisoners,
+    whitePrisoners,
+    black: area.blackLand + blackPrisoners,
+    white: area.whiteLand + whitePrisoners + komi,
+  };
+}

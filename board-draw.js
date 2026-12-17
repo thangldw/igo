@@ -1,8 +1,8 @@
 // Board rendering and point clicks for the lesson/play page.
 
 import { group } from './engine.js';
-import { areaScore } from './area-score.js';
-import { scoreSummary, resultCode, resultText } from './game-text.js';
+import { areaScore, territoryScore } from './area-score.js';
+import { scoreSummary, territorySummary, resultCode, resultText } from './game-text.js';
 import { turnText, capturedText } from './lesson-view.js';
 import {
   coordinate,
@@ -20,8 +20,14 @@ import { playLessonMove } from './lesson-flow.js';
 import { feel } from './game-feel.js';
 
 function scoreDetails() {
-  const s = areaScore(app.board, app.n, [...app.deadStones], app.komi);
-  $('score-detail').textContent = scoreSummary(s, app.komi);
+  const dead = [...app.deadStones];
+  const japanese = app.rules === 'japanese';
+  const s = japanese
+    ? territoryScore(app.board, app.n, dead, app.captures, app.komi)
+    : areaScore(app.board, app.n, dead, app.komi);
+  $('score-detail').textContent = japanese
+    ? territorySummary(/** @type {any} */ (s), app.komi)
+    : scoreSummary(/** @type {any} */ (s), app.komi);
   const locked = Boolean(app.result);
   $('score-result').textContent = locked
     ? `Kết quả: ${resultText(app.result)} (${app.result})`
@@ -29,6 +35,7 @@ function scoreDetails() {
   $('score-result').classList.toggle('final', locked);
   $('score-hint').hidden = $('suggest-dead').hidden = $('resume-scoring').hidden = locked;
   $('confirm-score').hidden = locked;
+  /** @type {HTMLSelectElement} */ ($('score-rule')).disabled = locked;
   $('reopen-score').hidden = !locked;
   return s;
 }

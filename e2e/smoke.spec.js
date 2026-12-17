@@ -18,11 +18,27 @@ const noErrors = (page) => {
   return errors;
 };
 
+// Phones fold the left rail into a sheet behind one button; open it before using rail controls.
+async function openRail(page) {
+  const toggle = page.locator('.sheet-toggle');
+  if (await toggle.isVisible()) await toggle.click();
+}
+async function closeRail(page) {
+  if (await page.locator('.sheet-close').isVisible()) await page.keyboard.press('Escape');
+}
+
 test('lesson page loads, lists lessons and has no horizontal scroll', async ({ page }) => {
   const errors = noErrors(page);
   await page.goto('/');
   await expect(page.locator('#lessons button').first()).toBeAttached(); // hidden on mobile, where #lesson-select is used
+  // On phones the lesson rail is folded into a sheet behind one button.
+  const sheet = page.locator('.sheet-toggle');
+  if (await sheet.isVisible()) {
+    await expect(page.locator('#board button').first()).toBeInViewport();
+    await sheet.click();
+  }
   await expect(page.locator('#lesson-select:visible, #lessons:visible').first()).toBeVisible();
+  if (await page.locator('.sheet-close').isVisible()) await page.keyboard.press('Escape');
   await expect(page.locator('#board button').first()).toBeVisible();
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth
@@ -122,12 +138,14 @@ test('a mistake shows up in the topic panel and clicking the topic opens a puzzl
   await page.locator('#board button').first().click();
   await expect(page.locator('#feedback')).not.toBeEmpty();
   await page.reload();
+  await openRail(page);
   const row = page.locator('#topic-stats .topic-row').first();
   await page.locator('#topic-panel').evaluate((el) => (el.open = true));
   await expect(row).toBeVisible();
   await row.click();
   await expect(page.locator('#board button').first()).toBeVisible();
   await expect(page.locator('#title')).not.toHaveText(/Đang tải/);
+  await expect(page.locator('.sheet-close')).toBeHidden(); // picking a topic closes the sheet
 });
 
 test('a game against the bot is saved and resumed after reload', async ({ page }) => {
@@ -244,6 +262,7 @@ test('every board lesson can be solved by following the hints', async ({ page })
   expect(levels).toBeGreaterThanOrEqual(3);
   let solved = 0;
   for (let l = 0; l < levels; l++) {
+    await openRail(page);
     await page.locator('#levels button').nth(l).click();
     const ids = await page
       .locator('#lesson-select option')
@@ -251,7 +270,7 @@ test('every board lesson can be solved by following the hints', async ({ page })
     for (const id of ids) {
       await page.locator('#lesson-select').evaluate((el, value) => {
         el.value = value;
-        el.dispatchEvent(new Event('change'));
+        el.dispatchEvent(new Event('change', { bubbles: true })); // a real pick bubbles and closes the sheet
       }, id);
       if (await page.locator('#answers button').count()) continue; // quiz, covered above
       for (let step = 0; step < 12 && !(await page.locator('#next').isVisible()); step++) {
@@ -273,6 +292,7 @@ test('every board lesson can be solved by following the hints', async ({ page })
 
 test('backup export downloads JSON and import restores a journal note', async ({ page }) => {
   await page.goto('/train.html');
+  await openRail(page);
   await page.locator('.backup-panel summary').click();
   const [download] = await Promise.all([
     page.waitForEvent('download'),
@@ -292,12 +312,14 @@ test('backup export downloads JSON and import restores a journal note', async ({
     buffer: Buffer.from(JSON.stringify(backup)),
   });
   await expect(page.locator('#backup-status')).toContainText('Đã nhập');
+  await closeRail(page);
   await page.locator('.practice-plan summary').click();
   await expect(page.locator('#game-list')).toContainText('ghi chú từ bản sao lưu');
 });
 
 test('importing a foreign file is rejected without touching progress', async ({ page }) => {
   await page.goto('/train.html');
+  await openRail(page);
   await page.locator('.backup-panel summary').click();
   await page.locator('#backup-import').setInputFiles({
     name: 'x.json',

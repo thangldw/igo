@@ -14,6 +14,7 @@
     "play-rank.js",
     "lesson-view.js",
     "page-chrome.js",
+    "side-sheet.js",
     "game-clock.js",
     "game-text.js",
     "engine.js",

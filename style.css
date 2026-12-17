@@ -1117,6 +1117,14 @@ main {
     width: fit-content;
     margin: 0 auto var(--space-16, 16px);
   }
+  /* The shared stylesheet pins the phone support button to the corner, where it covers board
+     points and the action bar. Keep it under the content, as the rule above intends. */
+  html
+    body
+    > button.support-floating-trigger.support-compact-trigger[aria-controls='supportDialog'] {
+    position: static;
+    margin: 0 auto var(--space-16, 16px);
+  }
   .board-actions button {
     flex: 1 0 auto;
     padding: 0 12px;

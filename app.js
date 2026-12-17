@@ -1,7 +1,7 @@
 import { lessons } from './lessons.js';
 import { GAME_KEY, REVIEW_GAME_KEY, recordSgf } from './game-record.js';
 import { analysisSummary, resultCode, resultText } from './game-text.js';
-import { areaScore } from './area-score.js';
+import { areaScore, territoryScore } from './area-score.js';
 import { setSound, soundOn } from './game-feel.js';
 import {
   dayStreak,
@@ -28,6 +28,9 @@ import {
 } from './game-flow.js';
 import { load, savedLessonIndex, showLesson } from './lesson-flow.js';
 import { click, draw } from './board-draw.js';
+import { initSideSheet } from './side-sheet.js';
+
+initSideSheet(document.querySelector('.learn-main > aside'), 'Chọn bài & tiến độ');
 
 $('game-handicap').onchange = () => {
   $('game-komi').value = Number($('game-handicap').value) ? '0.5' : '6.5';
@@ -36,6 +39,15 @@ $('game-handicap').onchange = () => {
 setInterval(() => clock.tick(app.mode === 'game', app.ended), 1000);
 
 $('clock-limit').onchange = () => clock.reset();
+
+$('score-rule').onchange = () => {
+  app.rules =
+    /** @type {HTMLSelectElement} */ ($('score-rule')).value === 'japanese'
+      ? 'japanese'
+      : 'chinese';
+  persist();
+  draw();
+};
 
 document
   .querySelector('.app-steps a[data-nav="play"]')
@@ -226,7 +238,12 @@ $('suggest-dead').onclick = () => {
 };
 
 $('confirm-score').onclick = () => {
-  app.result = resultCode(areaScore(app.board, app.n, [...app.deadStones], app.komi));
+  const dead = [...app.deadStones];
+  app.result = resultCode(
+    app.rules === 'japanese'
+      ? territoryScore(app.board, app.n, dead, app.captures, app.komi)
+      : areaScore(app.board, app.n, dead, app.komi)
+  );
   persist();
   draw();
   const { before, after } = recordResult({
