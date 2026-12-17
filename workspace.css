@@ -863,6 +863,10 @@ body[data-mode='game'] #board-size {
     background: var(--color-surface-raised, #fff);
     box-shadow: 0 0 32px rgb(0 0 0 / 0.25);
   }
+  /* Inside the open sheet, "Đóng" is the control; the opener would only repeat itself. */
+  .side-sheet[data-open] .sheet-toggle {
+    display: none;
+  }
   .side-sheet[data-open] .sheet-close {
     display: block;
     margin: 0 0 8px auto;
