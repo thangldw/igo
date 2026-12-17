@@ -68,7 +68,9 @@ export function resume() {
         ? saved.dead.filter((/** @type {number} */ p) => Number.isInteger(p) && app.board[p])
         : []
     );
-    $('bot-level').value = ['easy', 'basic', 'search', 'mcts', 'master'].includes(saved.difficulty)
+    $('bot-level').value = ['easy', 'basic', 'search', 'mcts', 'master', 'net', 'netpro'].includes(
+      saved.difficulty
+    )
       ? saved.difficulty
       : 'easy';
     draw();
@@ -168,19 +170,35 @@ export function reply() {
     draw();
   };
   const level = $('bot-level').value;
-  if (level === 'search' || level === 'mcts' || level === 'master') {
+  if (
+    level === 'search' ||
+    level === 'mcts' ||
+    level === 'master' ||
+    level === 'net' ||
+    level === 'netpro'
+  ) {
     search
       .run(
         level === 'search'
           ? { type: 'move', board: app.board, size: app.n, history: app.history }
-          : {
-              type: 'mcts',
-              board: app.board,
-              size: app.n,
-              history: app.history,
-              komi: app.komi,
-              timeMs: level === 'master' ? 4000 : 1500,
-            }
+          : level === 'net' || level === 'netpro'
+            ? {
+                type: 'net',
+                board: app.board,
+                size: app.n,
+                history: app.history,
+                komi: app.komi,
+                recent: app.gameMoves.slice(-5).map((m) => m.point),
+                timeMs: level === 'netpro' ? 3000 : 0,
+              }
+            : {
+                type: 'mcts',
+                board: app.board,
+                size: app.n,
+                history: app.history,
+                komi: app.komi,
+                timeMs: level === 'master' ? 4000 : 1500,
+              }
       )
       .then((data) => {
         if (data.cancelled || currentEpoch !== app.epoch) return;

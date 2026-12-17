@@ -61,8 +61,18 @@
     "search-engine.js",
     "mcts.js",
     "search-worker.js",
-    "search-client.js"
+    "search-client.js",
+    "katago-net.js",
+    "katago-bot.js",
+    "models/kata1-b6c96.txt.gz",
+    "models/NOTICE.md"
   ],
   "dirs": ["fonts"],
-  "noPrecache": ["sw.js", "register-sw.js", "icon-192.png", "icon-512.png"]
+  "noPrecache": [
+    "sw.js",
+    "register-sw.js",
+    "icon-192.png",
+    "icon-512.png",
+    "models/kata1-b6c96.txt.gz"
+  ]
 }

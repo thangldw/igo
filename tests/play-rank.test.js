@@ -44,7 +44,7 @@ test('suggests a level change after three results in a row', () => {
     suggestion([g('basic', false), g('basic', false), g('basic', false)], 'basic'),
     /chấp/
   );
-  assert.equal(suggestion([g('master', true), g('master', true), g('master', true)], 'master'), '');
+  assert.equal(suggestion([g('netpro', true), g('netpro', true), g('netpro', true)], 'netpro'), '');
 });
 
 test('game id is stable and depends on the moves', () => {
