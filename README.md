@@ -50,7 +50,20 @@ npm run build       # assemble public/ from deploy-files.json
 
 ## Deployment
 
-GitHub Pages with the source set to GitHub Actions: the Pages workflow builds `public/` and deploys it. Assets use relative paths and are served under `/igo/`.
+GitHub Pages serves the `gh-pages` branch, which holds only the built site; there is no hosted CI. Assets use relative paths and are served under `/igo/`. To publish, from an up-to-date `main`:
+
+```
+npm ci && npm run check && npm run e2e
+node scripts/build.mjs
+git fetch origin gh-pages
+git worktree add ../igo-pages origin/gh-pages
+cd ../igo-pages && git rm -rq . && cp -R ../igo/public/. . && touch .nojekyll
+git add -A && git commit -m "Publish from <source sha>"
+git push origin HEAD:gh-pages
+cd ../igo && git worktree remove ../igo-pages
+```
+
+Never force-push `gh-pages`.
 
 ## References
 
