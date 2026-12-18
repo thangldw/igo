@@ -170,6 +170,8 @@ test('a game against the bot is saved and resumed after reload', async ({ page }
   const mark = await page.locator('#board .liberty').first().boundingBox();
   expect(mark.width).toBeGreaterThan(4);
   expect(mark.height).toBeGreaterThan(4);
+  await page.reload();
+  await expect(page.locator('#show-liberties')).toBeChecked();
   await page.goto('/?play=1');
   await expect(page.locator('#board .stone')).toHaveCount(stones);
   expect(errors).toEqual([]);

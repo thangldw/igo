@@ -128,8 +128,12 @@ $('undo').onclick = () => {
   draw();
 };
 
+const LIBERTIES_KEY = 'igo-show-liberties-v1';
+/** @type {HTMLInputElement} */ ($('show-liberties')).checked = readItem(LIBERTIES_KEY) === 'on';
 $('show-liberties').onchange = () => {
-  if (!$('show-liberties').checked) app.selected = -1;
+  const on = /** @type {HTMLInputElement} */ ($('show-liberties')).checked;
+  writeItem(LIBERTIES_KEY, on ? 'on' : 'off');
+  if (!on) app.selected = -1;
   draw();
 };
 
