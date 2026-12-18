@@ -160,6 +160,16 @@ test('a game against the bot is saved and resumed after reload', async ({ page }
   await expect(page.locator('#turn')).toContainText('Lượt của bạn');
   const stones = await page.locator('#board .stone').count();
   expect(stones).toBeGreaterThanOrEqual(2);
+  await page.evaluate(() => {
+    const box = document.getElementById('show-liberties');
+    box.checked = true;
+    box.dispatchEvent(new Event('change'));
+  });
+  await points.nth(40).click();
+  await expect(page.locator('#board .liberty').first()).toBeVisible();
+  const mark = await page.locator('#board .liberty').first().boundingBox();
+  expect(mark.width).toBeGreaterThan(4);
+  expect(mark.height).toBeGreaterThan(4);
   await page.goto('/?play=1');
   await expect(page.locator('#board .stone')).toHaveCount(stones);
   expect(errors).toEqual([]);

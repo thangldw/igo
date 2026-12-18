@@ -285,8 +285,8 @@ h2 {
   border: 2px solid #bba98a;
   border-radius: 50%;
 }
-.liberty:after {
-  content: '';
+/* The span itself is the mark: an empty grid item has no width, so a %-sized :after collapsed to a sliver. */
+.liberty {
   width: 24%;
   height: 24%;
   background: #477452;
