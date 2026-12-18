@@ -1,5 +1,6 @@
 import { empty, move } from './engine.js';
 export const GAME_KEY = 'igo-game-v1',
+  BROKEN_GAME_KEY = 'igo-game-v1-broken', // an unreplayable save, set aside instead of lost
   REVIEW_GAME_KEY = 'igo-game-review-v1';
 export const DEFAULT_KOMI = 6.5,
   HANDICAP_KOMI = 0.5;

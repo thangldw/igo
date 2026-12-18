@@ -165,6 +165,23 @@ test('a game against the bot is saved and resumed after reload', async ({ page }
   expect(errors).toEqual([]);
 });
 
+test('an unreadable saved game still opens play mode with a fresh game', async ({ page }) => {
+  const errors = noErrors(page);
+  await page.goto('/');
+  const broken = JSON.stringify({ version: 1, size: 9, moves: [{ color: 2, point: 0 }] });
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), ['igo-game-v1', broken]);
+  await page.goto('/?play=1');
+  await expect(page.locator('#title')).toHaveText('Luyện chơi 9×9');
+  await expect(page.locator('#board .stone')).toHaveCount(0);
+  const kept = await page.evaluate(() => localStorage.getItem('igo-game-v1-broken'));
+  expect(kept).toBe(broken);
+  await page.locator('#board button').nth(40).click();
+  if (await page.locator('#confirm-point').isVisible())
+    await page.locator('#confirm-point').click();
+  await expect(page.locator('#turn')).toContainText('Lượt của bạn');
+  expect(errors).toEqual([]);
+});
+
 test('lesson completion is remembered across reloads', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(() => localStorage.setItem('igo-progress', JSON.stringify([0, 'bogus'])));

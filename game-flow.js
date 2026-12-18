@@ -1,11 +1,17 @@
 // Play-against-the-bot mode: starting, saving, resuming and the bot's replies.
 
 import { empty, group, move, bot } from './engine.js';
-import { GAME_KEY, replayRecord, handicapPoints, recordKomi } from './game-record.js';
+import {
+  GAME_KEY,
+  BROKEN_GAME_KEY,
+  replayRecord,
+  handicapPoints,
+  recordKomi,
+} from './game-record.js';
 import { showGameChrome } from './page-chrome.js';
 import { readItem, writeItem } from './lesson-storage.js';
 import { $, app, clock, message, search } from './play-state.js';
-import { load, navigation } from './lesson-flow.js';
+import { navigation } from './lesson-flow.js';
 import { draw } from './board-draw.js';
 import { feel, play } from './game-feel.js';
 
@@ -79,8 +85,14 @@ export function resume() {
     if (app.ended && !app.result) finish();
     else if (state.next === 2) reply();
   } catch {
-    if (app.mode === 'lesson') load(0);
-    message('Không đọc được ván lưu. Dữ liệu cũ được giữ nguyên; hãy bắt đầu ván mới.', 'error');
+    // An unreplayable save must not lock the player out of play mode: keep a copy, start fresh.
+    const broken = readItem(GAME_KEY),
+      kept = broken !== null && writeItem(BROKEN_GAME_KEY, broken);
+    start();
+    message(
+      `Không đọc được ván lưu nên đã mở ván mới.${kept ? ' Ván cũ được cất riêng trên trình duyệt này.' : ''}`,
+      'error'
+    );
   }
 }
 
