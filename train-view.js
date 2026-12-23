@@ -1,6 +1,7 @@
 // Presentational helpers for the training page. They receive data and callbacks as arguments
 // and hold no page state, so they can be tested without a browser where they are pure.
-import { studyStats, problemStatus } from './study-state.js';
+import { faceDown, faceUp, tint } from './cards.js';
+import { positionSvg } from './stone-art.js';
 
 export const STAGE_LABELS = /** @type {Record<string, string>} */ ({
   foundation: 'Nền tảng',
@@ -11,13 +12,6 @@ export const STAGE_LABELS = /** @type {Record<string, string>} */ ({
   dan2: 'Tính điểm và tranh ko',
   dan3: 'Quyết định trên cả bàn',
 });
-const STATUS_MARK = /** @type {Record<string, string>} */ ({
-  new: '',
-  solved: ' · ✓',
-  retained: ' · ★',
-  due: ' · ↻',
-});
-
 /**
  * Fisher-Yates shuffle returning a copy.
  * @template T
@@ -55,120 +49,16 @@ export function testResultText(results, total) {
   );
   const advice =
     correct >= 8
-      ? 'Bạn có thể chuyển chặng luyện hoặc kiểm tra lại bằng bộ ngẫu nhiên.'
-      : 'Ưu tiên ôn các bài sai trước khi kiểm tra lại.';
-  return `Kết quả: ${correct}/${total} bài đúng ở lần thử đầu. ${advice} Thời gian trung bình ${seconds} giây/bài. Đây là điểm bài tập, không xác nhận đẳng.`;
-}
-
-/**
- * Stage buttons (desktop), stage select (mobile) and the overall totals.
- * @param {{ list: HTMLElement, select: HTMLSelectElement, total: HTMLElement }} els
- * @param {{ stages: any[], bank: any[], study: any, stage: string, onPick: (stageId: string) => void }} data
- */
-export function renderStages(els, { stages, bank, study, stage, onPick }) {
-  els.list.replaceChildren();
-  els.select.replaceChildren();
-  stages.forEach((s, i) => {
-    const stats = studyStats(
-      bank.filter((p) => p.stage === s.id),
-      study
-    );
-    const button = document.createElement('button');
-    button.className = s.id === stage ? 'active' : '';
-    button.setAttribute('aria-current', s.id === stage ? 'step' : 'false');
-    const rank = document.createElement('span');
-    rank.textContent = s.name;
-    const option = document.createElement('option');
-    option.value = s.id;
-    option.textContent = `${i + 1}. ${STAGE_LABELS[s.id]} · ${s.name}`;
-    els.select.append(option);
-    const name = document.createElement('strong');
-    name.textContent = `${i + 1}. ${STAGE_LABELS[s.id]}`;
-    const count = document.createElement('span');
-    count.textContent = `${stats.clean}/${stats.total}${stats.due ? ` · ${stats.due} cần ôn` : ''}`;
-    count.title = `${stats.clean}/${stats.total} bài tự giải`;
-    button.append(name, rank, count);
-    button.onclick = () => onPick(s.id);
-    els.list.append(button);
-  });
-  els.select.value = stage;
-  const active = /** @type {HTMLElement | null} */ (els.list.querySelector('.active'));
-  if (active) els.list.scrollLeft = Math.max(0, active.offsetLeft - els.list.offsetLeft);
-  const total = studyStats(bank, study);
-  els.total.replaceChildren();
-  for (const text of [
-    `${total.solved}/${total.total} đã giải`,
-    `${total.clean} tự giải`,
-    `${total.retained} nhớ qua nhiều ngày`,
-  ]) {
-    const s = document.createElement('span');
-    s.textContent = text;
-    els.total.append(s);
-  }
-}
-
-/**
- * Topic filter for a stage; returns the topic that ended up selected.
- * @param {HTMLSelectElement} select @param {string[]} topics @param {string} wanted @param {boolean} disabled
- */
-export function renderTopicSelect(select, topics, wanted, disabled) {
-  select.replaceChildren();
-  for (const name of ['all', ...new Set(topics)]) {
-    const o = document.createElement('option');
-    o.value = name;
-    o.textContent = name === 'all' ? 'Tất cả chủ đề' : name;
-    select.append(o);
-  }
-  const topic = [...select.options].some((o) => o.value === wanted) ? wanted : 'all';
-  select.value = topic;
-  select.disabled = disabled;
-  return topic;
-}
-
-/**
- * Problem picker listing the queue with a status mark per problem.
- * @param {HTMLSelectElement} select @param {{ id: string, title: string }[]} queue @param {any} study @param {boolean} disabled
- */
-export function renderProblemSelect(select, queue, study, disabled) {
-  select.replaceChildren();
-  queue.forEach((p, i) => {
-    const o = document.createElement('option');
-    o.value = String(i);
-    o.textContent = `${i + 1}. ${p.title}${STATUS_MARK[problemStatus(study.records[p.id])]}`;
-    select.append(o);
-  });
-  select.disabled = disabled || !queue.length;
-}
-
-/** Help line under the mode buttons. @param {string} mode */
-export function modeHelpText(mode) {
-  if (mode === 'today')
-    return 'Kế hoạch hôm nay: bài đến hạn ôn trước, rồi bài mới theo thứ tự lộ trình. Không cần chọn chặng.';
-  if (mode === 'practice') return 'Chọn chủ đề và bài. Bài sai chuyển sang “Ôn bài cần nhớ”.';
-  if (mode === 'review')
-    return 'Chỉ hiện bài sai hoặc bài đã tới lịch ôn của chặng đang chọn. Chưa có bài thì đổi chặng hoặc chọn “Làm bài mới”.';
-  return '10 bài ngẫu nhiên trong chặng đang chọn. Chấm lần thử đầu; không có gợi ý, xem khí hay giải thích thuật ngữ.';
+      ? 'Bạn có thể sang bộ thẻ tiếp theo, hoặc kiểm tra lại với 10 bài khác.'
+      : 'Hãy ôn các bài sai trước khi kiểm tra lại.';
+  return `Đúng ${correct}/${total} bài ở lần thử đầu, trung bình ${seconds} giây/bài. ${advice}`;
 }
 
 /** Heading shown when the current mode/filter yields no problems. @param {string} mode */
 export function emptyQueueTitle(mode) {
-  if (mode === 'review') return 'Chưa có bài cần ôn ở mốc này';
-  if (mode === 'today') return 'Hôm nay đã xong kế hoạch';
-  return 'Chưa có bài theo bộ lọc';
-}
-
-const MODE_TAG = /** @type {Record<string, string>} */ ({
-  test: 'KIỂM TRA',
-  review: 'ÔN TẬP',
-  today: 'HÔM NAY',
-});
-/**
- * Eyebrow above the title, e.g. "NHẬP MÔN · BÀI TẬP 3/20".
- * @param {{ stageName: string, mode: string, index: number, total: number, rotated?: boolean }} p
- */
-export function chapterLabel({ stageName, mode, index, total, rotated }) {
-  const tag = MODE_TAG[mode] ?? 'BÀI TẬP';
-  return `${stageName.toUpperCase()} · ${tag} ${index + 1}/${total}${rotated ? ' · GÓC NHÌN KHÁC' : ''}`;
+  if (mode === 'review') return 'Chưa có thẻ nào cần ôn';
+  if (mode === 'today') return 'Xong kế hoạch hôm nay!';
+  return 'Hết thẻ trong bộ này';
 }
 
 /** How-to-practise tip for the guide panel. @param {{ kind: string, goal?: string }} puzzle */
@@ -180,49 +70,73 @@ export function tipText(puzzle) {
     : 'Bắt nhóm có dấu tam giác trước khi hết lượt. App kiểm tra các cách Trắng đáp; bạn có thể dùng bất kỳ nước nào vẫn bảo đảm đạt mục tiêu.';
 }
 
-const byId = (/** @type {string} */ id) => /** @type {any} */ (document.getElementById(id));
-
 /**
- * Replaces the board area with a "nothing to practise" message.
- * @param {{ mode: string, stageName: string }} data
+ * Lists shuffled answer buttons for a multiple-choice puzzle.
+ * @param {HTMLElement} box @param {string[]} choices
+ * @param {(choice: number, button: HTMLButtonElement) => void} onPick
  */
-export function showEmptyQueue({ mode, stageName }) {
-  byId('title').textContent = emptyQueueTitle(mode);
-  byId('chapter').textContent = stageName;
-  byId('objective').textContent = '';
-  byId('play-surface').hidden = true;
-  byId('board-size').hidden = true;
-  byId('concept').hidden = false;
-  byId('concept').textContent =
-    'Chọn “Làm bài mới” để tiếp tục, hoặc đổi chặng luyện. Bài sai sẽ vào hàng ôn ngay; bài tự giải được nhắc lại từ ngày mai.';
-  byId('guide-title').textContent = 'Ôn theo tiến độ';
-  byId('tip').textContent = 'Không cần làm lại mọi bài mỗi ngày. Ưu tiên bài sai và bài đến hạn.';
-  byId('turn').textContent = '';
-  byId('depth').textContent = '';
-  byId('reading-controls').hidden = true;
-  for (const id of ['hint', 'solution', 'retry', 'next']) byId(id).disabled = true;
-  byId('attempt-status').textContent = '';
+export function renderChoices(box, choices, onPick) {
+  box.replaceChildren(
+    ...shuffle(choices.map((text, i) => ({ text, i }))).map(({ text, i }) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = text;
+      button.onclick = () => onPick(i, button);
+      return button;
+    })
+  );
+}
+
+/** The task in one breath. Reading puzzles keep their full rules under "Thêm". @param {any} puzzle */
+export function taskText(puzzle) {
+  if (puzzle.kind !== 'reading') return puzzle.prompt;
+  const moves = Math.ceil(puzzle.depth / 2),
+    within = moves === 1 ? 'bằng một nước' : `trong ${moves} nước của bạn`;
+  return puzzle.goal === 'eyes'
+    ? `Bạn cầm Đen, đi trước. Tạo hai mắt thật cho nhóm có dấu tam giác ${within}.`
+    : `Bạn cầm Đen, đi trước. Bắt nhóm trắng có dấu tam giác ${within}.`;
 }
 
 /**
- * Shows a multiple-choice puzzle: hides the reading controls, puts the prompt on the board area
- * (or in the concept box when there is no diagram) and lists shuffled answer buttons.
- * @param {{ size?: number, prompt: string, choices: string[] }} puzzle
- * @param {(choice: number, button: HTMLButtonElement) => void} onPick
+ * What a card shows about past work: face down, solved with help, solved alone, or solved alone on
+ * two or more days. Whether it is due for review is a separate flag.
+ * @param {import('./study-state.js').PuzzleRecord | undefined} record
+ * @returns {'new' | 'solved' | 'clean' | 'retained'}
  */
-export function showQuizChoices(puzzle, onPick) {
-  byId('reading-controls').hidden = true;
-  byId('hint').disabled = true;
-  if (!puzzle.size) {
-    byId('play-surface').hidden = true;
-    byId('concept').hidden = false;
-    byId('concept').textContent = puzzle.prompt;
-  } else byId('objective').textContent = puzzle.prompt;
-  shuffle(puzzle.choices.map((text, i) => ({ text, i }))).forEach(({ text, i }) => {
-    const button = document.createElement('button');
-    button.textContent = text;
-    button.onclick = () => onPick(i, button);
-    byId('answers').append(button);
+export function cardState(record) {
+  if (!record?.solves) return 'new';
+  if (record.streak >= 2) return 'retained';
+  return record.clean > 0 ? 'clean' : 'solved';
+}
+const STATE = /** @type {Record<string, { mark: string, text: string, cls: string }>} */ ({
+  solved: { mark: '✓', text: 'Đã giải', cls: '' },
+  clean: { mark: '✓', text: 'Tự giải', cls: 'gold' },
+  retained: { mark: '★', text: 'Nhớ lâu', cls: 'gold' },
+});
+
+/**
+ * A training card, face down until its puzzle is solved.
+ * @param {any} puzzle @param {import('./study-state.js').PuzzleRecord | undefined} record
+ * @param {{ number?: number | string, due?: boolean }} [options]
+ */
+export function puzzleCard(puzzle, record, { number = '', due = false } = {}) {
+  const state = cardState(record),
+    review = due ? ', cần ôn' : '';
+  if (state === 'new')
+    return faceDown({
+      picture: number,
+      title: puzzle.title,
+      line: due ? 'Cần thử lại' : '',
+      cls: due ? 'due' : '',
+    });
+  const { mark, text, cls } = STATE[state];
+  return faceUp({
+    tint: tint(puzzle.topic.length),
+    picture: positionSvg(puzzle),
+    title: puzzle.title,
+    line: text + review,
+    mark: due ? '↻' : mark,
+    cls: `${cls} ${due ? 'due' : ''}`,
   });
 }
 
@@ -234,7 +148,7 @@ export function turnStatusText({ viewStep, finished, mode, wrong, busy, reading 
   if (viewStep >= 0) return `Xem lại lượt ${viewStep} · không đặt quân ở thế này`;
   if (finished) return mode === 'test' && wrong ? '× Bài chưa đúng' : '✓ Bài đã kết thúc';
   if (busy) return 'Đang kiểm tra các cách đáp…';
-  return reading ? '● Đen đi' : 'Chọn câu trả lời bên dưới';
+  return reading ? 'Đen đi' : 'Chọn câu trả lời bên dưới';
 }
 
 /**
@@ -257,5 +171,5 @@ export function attemptStatusText({ wrong, assisted, mode }) {
     : mode === 'test'
       ? 'Kiểm tra không gợi ý'
       : 'Chưa dùng gợi ý';
-  return `${wrong ? `${wrong} lần sai · ` : ''}${help}`;
+  return `${wrong ? `${wrong} lần sai. ` : ''}${help}.`;
 }

@@ -1,425 +1,419 @@
-.train-main {
-  max-width: 1560px;
-  grid-template-columns: 220px minmax(360px, 1fr) 285px;
-  gap: 32px;
+/* Extras of the training page: today's cards, the seven decks, progress and solving. */
+.gap {
+  margin-top: 40px;
 }
-.return-link {
-  font-size: 14px;
-  color: var(--color-text, #23291f);
-  text-decoration: none;
+.today .deck-head {
+  margin-bottom: 18px;
 }
-.path h1 {
-  font-size: 40px;
+.today h1 {
+  font-size: clamp(32px, 4vw, 46px);
 }
-.path nav {
-  gap: 7px;
-  margin: 25px 0;
+.today-deck {
+  grid-template-columns: repeat(5, 1fr);
+  max-width: 860px;
+  margin-bottom: 24px;
 }
-.path nav button {
-  display: block;
-  padding: 12px;
-  width: 100%;
-  font-size: 14px;
+.today > .btn {
+  min-width: 260px;
 }
-.path nav button strong {
-  display: block;
-  font-weight: 500;
-  margin-bottom: 6px;
+.extras {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 32px;
 }
-.path nav button span {
-  font-size: 12px;
-  color: var(--color-text-body, #535e4b);
-}
-.training-total {
-  font-size: 13px;
-  line-height: 1.9;
-  border-top: 1px solid var(--color-border, #d1d7c9);
-  padding-top: 16px;
-}
-.rank-note {
-  font-size: 12px;
-  line-height: 1.9;
-  margin-top: 18px;
-}
-.rank-note summary {
-  cursor: pointer;
-}
-.study-modes {
+.extras .panel {
   display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-bottom: 16px;
-}
-.study-modes button {
-  font-size: 13px;
-  padding: 10px;
-}
-.study-modes button[aria-pressed='true'] {
-  background: var(--color-text, #23291f);
-  border-color: var(--color-text, #23291f);
-  color: white;
-}
-.problem-tools {
-  display: grid;
-  grid-template-columns: 1fr 2fr;
-  gap: 10px;
-}
-.problem-tools label,
-#game-form label {
-  display: grid;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--color-text-body, #535e4b);
-}
-select,
-input[type='url'],
-textarea {
-  font: inherit;
-  padding: 10px;
-  color: var(--color-text, #23291f);
-  background: var(--color-canvas, #ffffff);
-  border: 1px solid var(--color-border, #d1d7c9);
-  border-radius: 7px;
-  min-width: 0;
-  width: 100%;
-  font-size: 14px;
-}
-#objective {
-  line-height: 1.8;
-  font-size: 14px;
-  color: var(--color-text-body, #535e4b);
-  margin-top: 0;
-}
-.train-main .board-heading {
-  margin-top: 18px;
-  margin-bottom: 10px;
-}
-.train-main #answers {
   flex-direction: column;
-  gap: 10px;
+  align-items: flex-start;
 }
-.train-main #answers button {
-  background: var(--color-canvas, #ffffff);
-  padding: 14px;
+.extras .panel > .btn2 {
+  margin-top: auto;
 }
-.train-main #answers button:hover {
-  background: var(--color-surface-subtle, #e9ede3);
+.extras label {
+  width: 100%;
 }
-.train-main #answers button.correct {
-  border-color: #4f8860;
-  background: #e5efe1;
+.stages {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
 }
-.train-main #answers button.incorrect {
-  border-color: #b17458;
-  background: #f6e7dd;
+.stage-card {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 18px;
+  align-items: center;
+  height: 100%;
+  padding: 14px 18px 14px 14px;
+  border-radius: 20px;
+  background: var(--night-2);
+  text-decoration: none;
+  line-height: 1.35;
 }
-.reading-controls {
+.stage-card:hover {
+  background: var(--back);
+}
+.stage-card b {
+  display: block;
+  font: 400 22px/1.2 var(--title);
+}
+.stage-card small {
+  display: block;
+  color: var(--soft);
+  font-size: 14px;
+}
+.stage-card:hover small {
+  color: #fff;
+}
+.stack {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 88px;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--card-ink);
+  box-shadow:
+    5px 4px 0 #8f80e6,
+    10px 8px 0 #6a5dc4;
+  font: 400 34px/1 var(--title);
+}
+progress {
+  display: block;
+  width: 100%;
+  height: 10px;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--night-deep);
+}
+progress::-webkit-progress-bar {
+  background: var(--night-deep);
+}
+progress::-webkit-progress-value {
+  background: var(--gold);
+}
+progress::-moz-progress-bar {
+  background: var(--gold);
+}
+
+/* Card marks: solved, solved alone (gold edge), remembered (gold edge and star), due */
+.cd.gold {
+  box-shadow: 0 0 0 4px var(--gold);
+}
+.cd.gold .mark,
+.legend .gold {
+  background: var(--gold);
+  color: var(--card-ink);
+}
+.cd.due .mark,
+.legend .due {
+  background: var(--pink);
+  color: var(--on-pink);
+}
+.back.due {
+  box-shadow: 0 0 0 4px var(--pink);
+}
+.legend {
+  list-style: none;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 14px;
-  font-size: 13px;
+  gap: 8px 20px;
+  margin: 0 0 16px;
+  padding: 0;
+  color: var(--soft);
+  font-size: 15px;
 }
-.reading-controls label {
+.legend li {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
 }
-.training-actions {
+.legend .mark {
+  position: static;
+}
+.back-link {
+  padding: 0;
+}
+.topic-filter {
+  display: block;
+  max-width: 340px;
+  margin: 28px 0 18px;
+}
+#deck-focus {
+  margin-top: 6px;
+  color: var(--soft);
+}
+
+/* Progress */
+.level-box > * + * {
+  margin-top: 10px;
+}
+.level-head {
+  font: 400 22px/1.2 var(--title);
+}
+.level-bar {
+  height: 12px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--night-deep);
+}
+.level-bar i {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+}
+.badge-row {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+.badge-row li {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--night);
+  font-size: 24px;
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.badge-row li.earned {
+  background: #fff;
+  filter: none;
+  opacity: 1;
+}
+.week-dots {
   display: flex;
   gap: 8px;
-  flex-wrap: wrap;
+  margin: 8px 0 16px;
 }
-.training-actions button {
-  font-size: 13px;
+.week-dots i {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #6a5dc4;
 }
-.training-actions .primary {
-  margin-top: 7px;
-  font-size: 14px;
+.week-dots i.on {
+  background: var(--gold);
 }
-#attempt-status {
-  font-size: 12px;
-  line-height: 1.8;
-  color: var(--color-text-body, #535e4b);
+.week-dots i.today {
+  box-shadow: 0 0 0 3px #fff;
 }
-#explanation-wrap {
-  font-size: 14px;
-  line-height: 1.8;
-}
-#explanation-wrap summary {
-  cursor: pointer;
-}
-.practice-plan {
-  border-top: 1px solid var(--color-border, #d1d7c9);
-  margin-top: 30px;
-  padding-top: 24px;
-  font-size: 14px;
-  line-height: 1.85;
-}
-.practice-plan p {
-  color: var(--color-text-body, #535e4b);
-}
-.practice-plan a {
-  color: var(--color-text, #23291f);
-  font-size: 13px;
-}
-.practice-plan details {
-  margin-top: 18px;
-}
-.practice-plan summary {
-  cursor: pointer;
-}
-.practice-plan small {
-  font-size: 12px;
-}
-.practice-plan form {
+.heat-grid {
   display: grid;
+  grid-template-rows: repeat(7, 14px);
+  grid-auto-columns: 14px;
+  grid-auto-flow: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+.heat-grid i {
+  border-radius: 4px;
+  background: var(--night);
+}
+.heat-grid .l-1 {
+  background: none;
+}
+.heat-grid .l1 {
+  background: #8a6f3c;
+}
+.heat-grid .l2 {
+  background: #c29a45;
+}
+.heat-grid .l3,
+.heat-grid .l4 {
+  background: var(--gold);
+}
+.topic-row {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  text-align: left;
+}
+.topic-row:hover {
+  background: var(--back);
+}
+.topic-row span:first-child {
+  display: flex;
+  justify-content: space-between;
   gap: 12px;
-  margin-top: 16px;
+}
+.topic-row.weak small::before {
+  content: 'Cần luyện, ';
+  color: var(--gold);
+}
+.topic-bar {
+  display: block;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--night-deep);
+}
+.topic-bar i {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+}
+#game-form {
+  display: grid;
+  gap: 14px;
+  margin: 14px 0;
+}
+#game-form .btn2 {
+  justify-self: start;
 }
 .game-item {
-  font-size: 13px;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--color-border, #d1d7c9);
+  padding: 12px 0;
+  border-top: 1px solid #6a5dc4;
 }
 .game-item p {
   white-space: pre-wrap;
-  margin: 7px 0;
+  overflow-wrap: anywhere;
 }
-.game-item small {
-  font-size: 12px;
+.game-item a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.file {
+  position: relative;
+  cursor: pointer;
+}
+.file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.file:focus-within {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+#storage-status {
+  color: var(--soft);
+  font-size: 14px;
+}
+.cheer {
+  position: fixed;
+  left: 50%;
+  top: 12px;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 12px 22px;
+  border-radius: 24px;
+  background: var(--gold);
+  color: var(--card-ink);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.cheer span {
+  font-size: 26px;
+}
+
+/* Solving */
+.session-count {
+  flex: 1;
+  color: var(--soft);
+  font-weight: 600;
+}
+#objective,
+#tip,
+#explanation {
+  white-space: pre-line;
+}
+.answers button.correct {
+  box-shadow: inset 0 0 0 4px #2c7a45;
+}
+.answers button.correct::before {
+  content: '✓ ';
+  color: #2c7a45;
+}
+.answers button.incorrect {
+  background: #ffe08a;
+  text-decoration: line-through;
+}
+.answers:empty {
+  display: none;
+}
+.answers + #feedback {
+  margin-top: 14px;
 }
 .target-marker {
   width: 0;
   height: 0;
-  border-left: 6px solid transparent;
-  border-right: 6px solid transparent;
-  border-bottom: 10px solid #b46725;
-  position: absolute;
-  z-index: 3;
+  border: 7px solid transparent;
+  border-top: 0;
+  border-bottom: 12px solid var(--pink);
 }
-.stone.last .target-marker {
-  transform: translateY(-6px);
-}
-.last:has(.target-marker):after {
+.last:has(.target-marker)::after {
   display: none;
-}
-.diagram-mark {
-  position: absolute;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  border: 2px solid #d6ad5a;
-  border-radius: 50%;
-  width: 25px;
-  height: 25px;
-  font-size: 12px;
-  background: #f4e4b8;
-  pointer-events: none;
-}
-.train-main button:disabled {
-  cursor: default;
-  opacity: 0.65;
-}
-#test-result {
-  border: 1px solid #aec4a2;
-  background: #edf3e6;
-  padding: 24px;
-  border-radius: 10px;
-  font-size: 16px;
-  line-height: 1.8;
-}
-.train-main .play-surface {
-  padding: 26px;
-}
-.board-footer span {
-  line-height: 1.6;
-}
-.train-main #board button {
-  font-size: 12px;
-}
-.train-main .concept {
-  font-size: 19px;
-  min-height: 200px;
-}
-.training-empty {
-  font-size: 17px;
-  color: var(--color-text-body, #535e4b);
-  line-height: 1.8;
-  padding: 26px;
-  background: var(--color-surface-subtle, #e9ede3);
-  border-radius: 10px;
-}
-.path p {
-  font-size: 13px;
-}
-.practice-plan [hidden],
-.reading-controls[hidden],
-#answers[hidden],
-#test-result[hidden] {
-  display: none;
-}
-@media (max-width: 1200px) {
-  .train-main {
-    grid-template-columns: 190px minmax(310px, 1fr);
-    gap: 24px;
-  }
-  .train-main .guide {
-    grid-column: 2;
-    border-left: 0;
-    padding-left: 0;
-  }
-  .train-main .glossary {
-    margin-top: 18px;
-  }
-  .path h1 {
-    font-size: 34px;
-  }
-}
-@media (max-width: 700px) {
-  .train-main {
-    display: flex;
-  }
-  .return-link {
-    font-size: 12px;
-  }
-  header {
-    gap: 14px;
-  }
-  .path h1 {
-    font-size: 30px;
-  }
-  .path h1 br {
-    display: none;
-  }
-  .path nav {
-    display: flex;
-    margin: 16px 0;
-  }
-  .path nav button {
-    width: auto;
-    white-space: nowrap;
-    font-size: 13px;
-  }
-  .training-total {
-    font-size: 12px;
-    display: flex;
-    gap: 14px;
-    flex-wrap: wrap;
-  }
-  .rank-note {
-    margin-top: 10px;
-  }
-  .study-modes {
-    gap: 4px;
-  }
-  .study-modes button {
-    font-size: 12px;
-    padding: 10px 8px;
-    flex: 1;
-  }
-  .problem-tools {
-    grid-template-columns: 1fr;
-  }
-  .train-main .play-surface {
-    padding: 16px;
-  }
-  .train-main .concept {
-    font-size: 17px;
-  }
-  .train-main .board-heading {
-    margin-top: 14px;
-  }
-  .train-main .guide {
-    padding-top: 20px;
-  }
-  .train-main #board .grid-label {
-    font-size: 10px;
-  }
-  .train-main .badge {
-    font-size: 9px;
-    padding: 9px;
-  }
-  .return-link {
-    margin-left: auto;
-  }
-  .train-main .board-footer {
-    gap: 12px;
-  }
-}
-
-.training-total span {
-  display: block;
-}
-.train-main #board button:disabled {
-  opacity: 1;
-}
-.train-main #play-surface[hidden] {
-  display: none;
-}
-
-#variation {
-  margin: 16px 0;
-  padding: 18px;
-  background: var(--color-surface-subtle, #e9ede3);
-  border-radius: 8px;
-}
-#variation h3 {
-  font-size: 14px;
-  margin: 0 0 12px;
-}
-#variation[hidden] {
-  display: none;
-}
-#move-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 12px;
-}
-#move-list button,
-#live-position {
-  font-size: 12px;
-  padding: 7px 9px;
-}
-#move-list button[aria-pressed='true'] {
-  background: var(--color-text, #23291f);
-  color: white;
-}
-
-#storage-status {
-  display: block;
 }
 .eye-marker {
-  position: relative;
-  z-index: 2;
-  border: 2px solid #417b50;
+  z-index: 1;
+  width: 44%;
+  height: 44%;
+  border: 3px solid #2c7a45;
   border-radius: 50%;
-  width: 35%;
-  height: 35%;
-  background: #e4efcd99;
+  background: #d2f3dc;
 }
-@media (max-width: 700px) {
-  .problem-tools {
-    grid-template-columns: 1fr 1.8fr;
-  }
-  .path .training-total {
-    padding-top: 10px;
-    gap: 8px;
-  }
+.goban .hinted {
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 4px #2456b8;
 }
-@media (max-width: 480px) {
-  body.training-page header .badge {
-    display: none;
-  }
+.moves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.moves button {
+  min-height: 44px;
+  padding: 4px 14px;
+  border: 2px solid #8f80e6;
+  border-radius: 22px;
+  font-size: 15px;
+}
+.moves [aria-pressed='true'] {
+  background: #fff;
+  color: var(--card-ink);
 }
 
-.train-main > .practice-plan {
-  grid-column: 2/4;
-  margin-top: 0;
-}
-@media (max-width: 1200px) {
-  .train-main > .practice-plan {
-    grid-column: 2;
+@media (max-width: 760px) {
+  .gap {
+    margin-top: 28px;
+  }
+  .today-deck {
+    grid-template-columns: repeat(5, 38vw);
+    gap: 10px;
+    margin-inline: -16px;
+    padding: 6px 16px 10px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 16px;
+  }
+  .today-deck li {
+    scroll-snap-align: start;
+  }
+  .today > .btn {
+    width: 100%;
+  }
+  .extras,
+  .stages {
+    grid-template-columns: 1fr;
   }
 }

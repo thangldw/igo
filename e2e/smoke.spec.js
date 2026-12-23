@@ -1,4 +1,5 @@
 import { test as base, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 
 // Shared site assets (/css, /js, /assets) live at the root of the owner's domain in production
 // and are absent from the local server; stub them so real failures stand out.
@@ -17,75 +18,519 @@ const noErrors = (page) => {
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   return errors;
 };
-
-// Phones fold the left rail into a sheet behind one button; open it before using rail controls.
-async function openRail(page) {
-  const toggle = page.locator('.sheet-toggle');
-  if (await toggle.isVisible()) await toggle.click();
+const store = async (page, items) => {
+  await page.goto('/icon.svg');
+  await page.evaluate((all) => {
+    for (const [k, v] of Object.entries(all))
+      localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
+  }, items);
+};
+const read = (page, key) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
+const game = (moves, extra = {}) => ({
+  version: 1,
+  size: 9,
+  difficulty: 'easy',
+  komi: 6.5,
+  moves: moves.map((point, i) => ({ color: 1 + (i % 2), point })),
+  ...extra,
+});
+/** Taps a point of a real game, confirming it where phones ask first. */
+async function playAt(page, point) {
+  await page.locator('#board button').nth(point).click();
+  if (await page.locator('#confirm-point').isVisible())
+    await page.locator('#confirm-point').click();
 }
-async function closeRail(page) {
-  if (await page.locator('.sheet-close').isVisible()) await page.keyboard.press('Escape');
-}
 
-test('lesson page loads, lists lessons and has no horizontal scroll', async ({ page }) => {
+// ---- Học
+
+test('a first stone is one tap away from the home page', async ({ page }) => {
   const errors = noErrors(page);
   await page.goto('/');
-  await expect(page.locator('#lessons button').first()).toBeAttached(); // hidden on mobile, where #lesson-select is used
-  // On phones the lesson rail is folded into a sheet behind one button.
-  const sheet = page.locator('.sheet-toggle');
-  if (await sheet.isVisible()) {
-    await expect(page.locator('#board button').first()).toBeInViewport();
-    await sheet.click();
-  }
-  await expect(page.locator('#lesson-select:visible, #lessons:visible').first()).toBeVisible();
-  if (await page.locator('.sheet-close').isVisible()) await page.keyboard.press('Escape');
-  await expect(page.locator('#board button').first()).toBeVisible();
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
+  await expect(page.locator('#decks .spot')).toHaveCount(18);
+  await page.locator('#home-start').click();
+  await page.locator('#lesson-board button').nth(12).click();
+  await expect(page.locator('#lesson-say')).toHaveText('Nước đầu tiên của bạn!');
+  expect(await read(page, 'igo-progress')).toEqual(['beginner-0']);
   expect(errors).toEqual([]);
 });
 
-test('lesson buttons render title text without injecting markup', async ({ page }) => {
+test('all 18 lessons can be solved from the screen, deck by deck', async ({ page }) => {
+  test.setTimeout(120000);
+  const errors = noErrors(page);
   await page.goto('/');
-  const first = page.locator('#lessons button').first();
-  await expect(first.locator('.number')).toHaveText(/^(\d\d|✓)$/);
-  await expect(first).not.toHaveText(/[<>]/);
+  await page.locator('#home-start').click();
+  for (let n = 1; n <= 18; n++) {
+    const title = await page.locator('#lesson-title').textContent();
+    for (let step = 0; step < 12 && !(await page.locator('#lesson-next').isVisible()); step++) {
+      const answers = page.locator('#lesson-answers button:not(:disabled)');
+      if (await answers.count()) {
+        await answers.first().click();
+        continue;
+      }
+      await page.locator('#lesson-hint').click();
+      const hinted = page.locator('#lesson-board .hinted');
+      if (await hinted.count()) await hinted.click();
+      else await page.waitForTimeout(300); // White is still replying
+    }
+    await expect(page.locator('#lesson-next'), title).toBeVisible();
+    await page.locator('#lesson-next').click();
+    if (n % 6 === 0) {
+      await expect(page.locator('#deck-title')).toContainText('Đủ bộ');
+      await expect(page.locator('#deck-play')).toBeVisible();
+      if (n < 18) await page.locator('#deck-next').click();
+    }
+  }
+  expect(await read(page, 'igo-progress')).toHaveLength(18);
+  await page.goto('/');
+  await expect(page.locator('#decks [data-card]')).toHaveCount(18);
+  expect(errors).toEqual([]);
 });
 
-test('playing a stone on the board changes the position', async ({ page }) => {
+test('progress saved by the old version shows as turned cards and is not rewritten', async ({
+  page,
+}) => {
+  await store(page, { 'igo-progress': [0, 'beginner-1', 'bogus'] });
   await page.goto('/');
-  const points = page.locator('#board button');
-  const total = await points.count();
-  const before = await page.locator('#board .stone').count();
-  await points.nth(Math.floor(total / 2)).click();
-  await expect.poll(() => page.locator('#board .stone').count()).toBeGreaterThan(before);
+  await expect(page.locator('#decks [data-card]')).toHaveCount(2);
+  expect(await read(page, 'igo-progress')).toEqual([0, 'beginner-1', 'bogus']);
+  await page.locator('[data-card="beginner-1"]').click();
+  await expect(page.locator('#card-dialog')).toBeVisible();
+  await page.locator('#card-replay').click();
+  await expect(page.locator('#card-dialog')).toBeHidden();
+  await expect(page.locator('#lesson-title')).toHaveText('Đếm khí');
 });
 
-test('training page loads a puzzle and shows the daily plan', async ({ page }) => {
+test('Back and the close button both return from a lesson to the cards', async ({ page }) => {
+  const errors = noErrors(page);
+  await page.goto('/');
+  await page.locator('#decks a').nth(6).click();
+  await expect(page.locator('#lesson-title')).toHaveText('Nối trước khi bị cắt');
+  await page.goBack();
+  await expect(page.locator('#home-title')).toBeVisible();
+  await page.goForward();
+  await expect(page.locator('#lesson-title')).toBeVisible();
+  await page.locator('#lesson .close').click();
+  await expect(page.locator('#home-title')).toBeVisible();
+  // Opened from a link there is no page to go back to: closing still shows the cards.
+  await page.goto('/?lesson=beginner-2');
+  await page.locator('#lesson .close').click();
+  await expect(page.locator('#home-title')).toBeVisible();
+  // Leaving while White is about to reply must not finish or break anything.
+  await page.goto('/?lesson=advanced-0');
+  await page.locator('#lesson-board button').nth(4).click();
+  await page.locator('#lesson .close').click();
+  await page.waitForTimeout(800);
+  expect(await read(page, 'igo-progress')).toBeNull();
+  expect(errors).toEqual([]);
+});
+
+test('lessons still work when the browser blocks storage', async ({ page }) => {
+  const errors = noErrors(page);
+  await page.addInitScript(() =>
+    Object.defineProperty(window, 'localStorage', {
+      get() {
+        throw new Error('blocked');
+      },
+    })
+  );
+  await page.goto('/');
+  await page.locator('#home-start').click();
+  await page.locator('#lesson-board button').nth(3).click();
+  await page.locator('#lesson-next').click();
+  await expect(page.locator('#lesson-title')).toHaveText('Đếm khí');
+  await page.goto('/review.html');
+  await expect(page.locator('#sample')).toBeVisible();
+  await page.goto('/train.html');
+  await expect(page.locator('#today-start')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('a lesson can be solved with the keyboard alone', async ({ page }) => {
+  await page.goto('/?lesson=beginner-2');
+  await page.locator('#lesson-board button').nth(17).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#lesson-next')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#lesson-title')).toHaveText('Bắt cả nhóm');
+});
+
+// ---- Luyện tập
+
+test('the training page opens on today and walks through its cards', async ({ page }) => {
   const errors = noErrors(page);
   await page.goto('/train.html');
-  await expect(page.locator('#title')).not.toHaveText(/Đang tải/);
-  await expect(page.locator('#board button').first()).toBeVisible();
-  await page.locator('#mode-today').click();
-  await expect(page.locator('#today')).toBeVisible();
+  await expect(page.locator('#today-title')).toHaveText('Hôm nay: 5 thẻ');
+  await expect(page.locator('#today-cards .spot')).toHaveCount(5);
+  await expect(page.locator('#stages li')).toHaveCount(7);
+  await page.locator('#today-start').click();
+  for (let i = 0; i < 5; i++) {
+    await page.locator('#puzzle-more summary').click();
+    await page.locator('#solution').click();
+    await expect(page.locator('#won')).toBeVisible({ timeout: 20000 });
+    await page.locator('#next').click();
+  }
+  await expect(page.locator('#done-title')).toBeVisible();
+  await page.locator('#done-primary').click();
+  await expect(page.locator('#today-title')).toHaveText('Đủ 5 thẻ hôm nay rồi!');
   expect(errors).toEqual([]);
 });
 
-test('wrong move gives feedback and retry resets', async ({ page }) => {
-  await page.goto('/train.html?stage=' + 'x');
-  await page.locator('#mode-practice').click();
-  await page.locator('#board button').first().click();
-  await expect(page.locator('#feedback')).not.toBeEmpty();
-  await page.locator('#retry').click();
+test('a deck filters by topic, opens a card, and Back returns to the filtered deck', async ({
+  page,
+}) => {
+  await page.goto('/train.html');
+  await page.locator('#stages a').nth(3).click();
+  const all = await page.locator('#deck .spot').count();
+  expect(all).toBe(32);
+  await page.locator('#topic').selectOption({ index: 1 });
+  const some = await page.locator('#deck .spot').count();
+  expect(some).toBeLessThan(all);
+  await page.locator('#deck .spot').first().click();
+  await expect(page.locator('#session-count')).toHaveText(`Thẻ 1 trên ${some}`);
+  await page.goBack();
+  await expect(page.locator('#deck .spot')).toHaveCount(some);
 });
 
-test('review page opens', async ({ page }) => {
+test('old links to a stage and problem open that problem', async ({ page }) => {
+  await page.goto('/train.html?stage=reading&problem=r-208957c9');
+  await expect(page.locator('#board button')).toHaveCount(49);
+  await expect(page).toHaveURL(/problem=r-208957c9/);
+  await page.locator('[data-screen="solve"] .close').click();
+  await expect(page.locator('#deck-title')).toBeVisible();
+});
+
+test('a wrong move is answered, can be retried, and the card comes back for review', async ({
+  page,
+}) => {
+  await page.goto('/train.html?stage=reading&problem=r-208957c9');
+  await page.locator('#hint').click();
+  await expect(page.locator('#feedback')).not.toBeEmpty();
+  await expect(page.locator('#hint')).toContainText('2/3');
+  await page.locator('#board button').first().click();
+  await expect(page.locator('#feedback')).toHaveClass(/error/, { timeout: 20000 });
+  await page.locator('#retry').click();
+  await expect(page.locator('#feedback')).toBeEmpty();
+  await page.goto('/train.html');
+  await expect(page.locator('#today-line')).toContainText('1 thẻ ôn');
+  await page.locator('#progress > summary').click();
+  await page.locator('#progress details summary').first().click();
+  await page.locator('#topic-stats .topic-row').first().click();
+  await expect(page.locator('#board')).toBeVisible();
+  await page.goto('/train.html?mode=review&stage=strategy');
+  await expect(page.locator('#board')).toBeVisible();
+});
+
+test('review without anything due says so', async ({ page }) => {
+  await page.goto('/train.html?mode=review&stage=tactics');
+  await expect(page.locator('#done-title')).toHaveText('Chưa có thẻ nào cần ôn');
+});
+
+test('the ten-card test hides hints and ends with a score', async ({ page }) => {
+  await page.goto('/train.html');
+  await page.locator('#test-stage').selectOption('dan3');
+  await page.locator('#test-form button').click();
+  for (let i = 0; i < 10; i++) {
+    await expect(page.locator('#hint')).toBeHidden();
+    await expect(page.locator('#next')).toBeHidden();
+    const answers = page.locator('#answers button');
+    if (await answers.count()) await answers.first().click();
+    else await page.locator('#board button:not(:has(.stone))').first().click();
+    await expect(page.locator('#next')).toBeVisible({ timeout: 20000 });
+    await page.locator('#next').click();
+  }
+  await expect(page.locator('#test-result')).toContainText(/Đúng \d+\/10 bài/);
+});
+
+test('every deck opens its first card', async ({ page }) => {
+  for (const stage of ['foundation', 'tactics', 'reading', 'strategy', 'dan', 'dan2', 'dan3']) {
+    await page.goto(`/train.html?stage=${stage}`);
+    await page.locator('#deck-start').click();
+    await expect(page.locator('#title'), stage).not.toBeEmpty();
+    await expect(page.locator('#board:visible, #answers:visible').first(), stage).toBeVisible();
+  }
+});
+
+const openProgress = async (page, inner) => {
+  await page.locator('#progress > summary').click();
+  await page.locator(`${inner} > summary`).click();
+};
+
+test('journal notes are saved and linked only for http(s) URLs', async ({ page }) => {
+  await page.goto('/train.html');
+  await openProgress(page, '.journal');
+  await page.locator('#game-url').fill('https://online-go.com/game/1');
+  await page.locator('#game-note').fill('Bỏ sót đáp trả ở nước 12');
+  await page.locator('#game-form button[type=submit]').click();
+  const item = page.locator('#game-list .game-item').first();
+  await expect(item).toContainText('Bỏ sót đáp trả');
+  await expect(item.locator('a')).toHaveAttribute('href', 'https://online-go.com/game/1');
+});
+
+test('backup export downloads JSON and import restores a journal note', async ({ page }) => {
+  await page.goto('/train.html');
+  await openProgress(page, '.backup-panel');
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('#backup-export').click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^igo-backup-\d{4}-\d\d-\d\d\.json$/);
+  const backup = JSON.parse(await readFile(await download.path(), 'utf8'));
+  expect(backup.kind).toBe('igo-backup');
+  backup.study.games = [
+    { date: '2026-01-01', url: '', note: 'ghi chú từ bản sao lưu', stage: 'foundation' },
+  ];
+  const upload = (name, body) =>
+    page
+      .locator('#backup-import')
+      .setInputFiles({ name, mimeType: 'application/json', buffer: Buffer.from(body) });
+  await upload('x.json', '{"hello":1}');
+  await expect(page.locator('#backup-status')).not.toContainText('Đã nhập');
+  await expect(page.locator('#backup-status')).not.toBeEmpty();
+  await upload('b.json', JSON.stringify(backup));
+  await expect(page.locator('#backup-status')).toContainText('Đã nhập');
+  await page.locator('.journal > summary').click();
+  await expect(page.locator('#game-list')).toContainText('ghi chú từ bản sao lưu');
+});
+
+// ---- Chơi với máy
+
+test('a new game starts from the opponent cards, is saved and can be carried on', async ({
+  page,
+}) => {
+  const errors = noErrors(page);
+  await page.goto('/?play=1');
+  await expect(page.locator('input[name=level]')).toHaveCount(7);
+  await expect(page.locator('input[name=level]:checked')).toHaveValue('easy');
+  await expect(page.locator('input[name=size]:checked')).toHaveValue('9');
+  await page.locator('#new-game').click();
+  await expect(page.locator('#board button')).toHaveCount(81);
+  await playAt(page, 40);
+  await expect(page.locator('#board .stone')).toHaveCount(2);
+  await expect(page.locator('#turn')).toHaveText('Lượt của bạn');
+  await page.locator('#game-more summary').click();
+  await expect(page.locator('#game-save-status')).toContainText('Đã lưu');
+  await page.locator('#show-liberties').check();
+  await page.locator('#board button').nth(40).click();
+  await expect(page.locator('#board .liberty').first()).toBeVisible();
+  await page.reload(); // still in the game
+  await expect(page.locator('#board .stone')).toHaveCount(2);
+  await page.goto('/?play=1');
+  await expect(page.locator('#resume-text')).toContainText('đã đi 2 nước');
+  await page.locator('#other-game').click();
+  await expect(page.locator('#replace-note')).toBeVisible();
+  await page.locator('#resume-game').click();
+  await expect(page.locator('#board .stone')).toHaveCount(2);
+  await page.locator('#undo').click();
+  await expect(page.locator('#board .stone')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('leaving while the computer is thinking does not lose its reply', async ({ page }) => {
+  await page.goto('/?play=1');
+  await page.locator('#new-game').click();
+  await playAt(page, 40);
+  await page.locator('[data-screen="game"] .close').click();
+  await expect(page.locator('#resume-box')).toBeVisible();
+  await page.waitForTimeout(700);
+  await page.locator('#resume-game').click();
+  await expect(page.locator('#board .stone')).toHaveCount(2);
+});
+
+test('an unreadable saved game is set aside and a fresh one opens', async ({ page }) => {
+  const errors = noErrors(page);
+  const broken = JSON.stringify({ version: 1, size: 9, moves: [{ color: 2, point: 0 }] });
+  await store(page, { 'igo-game-v1': broken });
+  await page.goto('/?play=1');
+  await page.locator('#resume-game').click();
+  await expect(page.locator('#game-title')).toHaveText('Máy Dễ, bàn 9×9');
+  await expect(page.locator('#board .stone')).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('igo-game-v1-broken'))).toBe(broken);
+  await playAt(page, 40);
+  await expect(page.locator('#board .stone')).toHaveCount(2);
+  expect(errors).toEqual([]);
+});
+
+test('the search-level bot replies through the worker; handicap lets it move first', async ({
+  page,
+}) => {
+  await page.goto('/?play=1&size=13');
+  await page.locator('.pick:has([value=search])').click();
+  await page.locator('#setup-box summary').click();
+  await page.locator('#game-handicap').selectOption('2');
+  await expect(page.locator('#game-komi')).toHaveValue('0.5');
+  await page.locator('#new-game').click();
+  await expect(page.locator('#board button')).toHaveCount(169);
+  await expect(page.locator('#board .stone')).toHaveCount(3, { timeout: 20000 });
+});
+
+test('a finished game: dead-stone help, settled result, analysis, review', async ({ page }) => {
+  test.setTimeout(90000);
+  await store(page, { 'igo-game-v1': game([40, 30, -1, -1]) });
+  await page.goto('/?play=1');
+  await page.locator('#resume-game').click();
+  await expect(page.locator('#scoring-panel')).toBeVisible();
+  await page.locator('#suggest-dead').click();
+  await expect(page.locator('#dead-status')).not.toHaveText(/^$|Đang mô phỏng/, { timeout: 30000 });
+  await page.locator('#board button').nth(30).click(); // toggle the white stone
+  await page.locator('#confirm-score').click();
+  await expect(page.locator('#result-card')).toBeVisible();
+  await expect(page.locator('#result-rank')).toContainText('Hạng ước lượng');
+  await expect(page.locator('dialog[open]')).toHaveCount(0); // nothing pops up by itself
+  await page.locator('#analysis-panel summary').click();
+  await page.locator('#analyze-game').click();
+  await expect(page.locator('#analysis-output')).not.toHaveText(/^$|Đang/, { timeout: 60000 });
+  await page.locator('#review-game').click();
+  await expect(page.locator('#position')).toHaveText('Nước 0 trên 4');
+  await page.locator('[data-screen="game"] .close').click();
+  await expect(page.locator('#open-latest')).toBeVisible();
+  await page.goto('/?play=1');
+  await expect(page.locator('#last-result')).toBeVisible();
+  await expect(page.locator('#setup-box')).toBeVisible();
+});
+
+// ---- Xem lại ván
+
+test('review: sample game, trying a move, notes that survive a reload', async ({ page }) => {
   const errors = noErrors(page);
   await page.goto('/review.html');
-  await expect(page.locator('main')).toBeVisible();
+  await expect(page.locator('#open-latest')).toBeHidden();
+  await page.locator('#sample').click();
+  await page.locator('#next').click();
+  await expect(page.locator('#board .stone')).toHaveCount(1);
+  await page.locator('#board button').nth(200).click();
+  await expect(page.locator('#trial-status')).toContainText('Bạn đang thử');
+  await page.locator('#reset').click();
+  await page.locator('#tab-notes').click();
+  await expect(page.locator('#pane-try')).toBeHidden();
+  await page.locator('#candidates').fill('Thử Q3 trước');
+  await page.locator('#note-form button').click();
+  await expect(page.locator('#save-status')).toContainText('Đã lưu');
+  await page.reload();
+  await page.locator('#open-saved').click();
+  await expect(page.locator('#position')).toHaveText(/^Nước 1 /);
+  await page.locator('#tab-notes').click();
+  await expect(page.locator('#candidates')).toHaveValue('Thử Q3 trước');
+  await page.goBack();
+  await expect(page.locator('#sample')).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('review: an SGF file opens, a broken one is refused, incompatible notes are kept', async ({
+  page,
+}) => {
+  await store(page, { 'igo-sgf-review-v1': '{"version":9}' });
+  await page.goto('/review.html');
+  await expect(page.locator('#start-status')).toContainText('chưa ghi đè');
+  const file = (body) =>
+    page.locator('#file').setInputFiles({
+      name: 'v.sgf',
+      mimeType: 'text/plain',
+      buffer: Buffer.from(body),
+    });
+  await file('không phải SGF');
+  await expect(page.locator('#start-status')).toContainText('Không mở được');
+  await file('(;FF[4]GM[1]SZ[9];B[ee];W[cc])');
+  await expect(page.locator('#board button')).toHaveCount(81);
+  await page.locator('#tab-notes').click();
+  await page.locator('#note-form button').click();
+  expect(await read(page, 'igo-sgf-review-v1')).toEqual({ version: 9 });
+});
+
+// ---- Every screen
+
+const SCREENS = [
+  ['/', '#home-start'],
+  ['/?lesson=beginner-3', '#lesson-board'],
+  ['/?lesson=advanced-3', '#lesson-board'],
+  ['/?lesson=advanced-5', '#lesson-answers'],
+  ['/?deck=beginner', '#deck-play'],
+  ['/?play=1', '#resume-game'],
+  ['/?play=1&view=game', '#board'],
+  ['/train.html', '#today-start'],
+  ['/train.html?stage=reading', '#deck-start'],
+  ['/train.html?mode=today', '#board'],
+  ['/train.html?stage=reading&problem=r-208957c9', '#board'],
+  ['/review.html', '#sample'],
+  ['/?play=1', '#new-game', 'no saved game'],
+];
+async function visit(page, [url, key, fresh]) {
+  if (fresh) await page.evaluate(() => localStorage.removeItem('igo-game-v1'));
+  await page.goto(url);
+  await expect(page.locator(key), url).toBeVisible();
+}
+
+for (const size of [320, 375])
+  test(`at ${size}px nothing scrolls sideways and boards fit the first screen`, async ({
+    page,
+  }) => {
+    test.setTimeout(60000);
+    await page.setViewportSize({ width: size, height: size === 320 ? 568 : 667 });
+    await store(page, { 'igo-game-v1': game([40, 30], { size: 19 }) });
+    for (const screen of SCREENS) {
+      const url = screen[0];
+      await visit(page, screen);
+      const wide = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+      );
+      expect(wide, url).toBeLessThanOrEqual(0);
+      const board = page.locator('.goban:visible');
+      if (size === 375 && (await board.count())) {
+        const box = await board.boundingBox();
+        expect(box.y + box.height, `${url} board bottom`).toBeLessThanOrEqual(667);
+        expect(box.width, `${url} board width`).toBeGreaterThan(260);
+      }
+    }
+  });
+
+test('each screen has one main button, readable text and touch-sized controls', async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await store(page, { 'igo-game-v1': game([40, 30]), 'igo-progress': ['beginner-0'] });
+  for (const screen of SCREENS) {
+    const url = screen[0];
+    await visit(page, screen);
+    const report = await page.evaluate(() => {
+      const seen = (el) =>
+        el.checkVisibility({ visibilityProperty: true }) && el.getClientRects().length;
+      const parse = (c) => c.match(/[\d.]+/g).map(Number);
+      const light = ([r, g, b]) =>
+        [r, g, b]
+          .map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
+          .reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const behind = (el) => {
+        for (let e = el; e; e = e.parentElement) {
+          const style = getComputedStyle(e);
+          if (style.backgroundImage.includes('gradient'))
+            return parse(style.backgroundImage.match(/rgb\([^)]*\)/)[0]);
+          const c = parse(style.backgroundColor);
+          if (c.length < 4 || c[3] === 1) return c;
+        }
+        return [255, 255, 255];
+      };
+      const low = [],
+        small = [];
+      for (const el of document.querySelectorAll('body *')) {
+        if (!seen(el) || el.closest('svg, .stone, .skip-link, :disabled')) continue;
+        if ([...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) {
+          const a = light(parse(getComputedStyle(el).color)),
+            b = light(behind(el)),
+            ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+          if (ratio < 4.5) low.push(`${el.className || el.tagName} ${ratio.toFixed(1)}`);
+        }
+        if (el.matches('button, a, select, summary, input:not([type=checkbox], [type=radio])')) {
+          const r = el.getBoundingClientRect();
+          const inText = el.matches('p a') && !el.closest('.foot');
+          if (!el.closest('.goban') && !inText && (r.height < 43.5 || r.width < 40))
+            small.push(`${el.id || el.textContent.trim()} ${r.width}x${r.height}`);
+        }
+      }
+      return { low, small, main: [...document.querySelectorAll('.btn')].filter(seen).length };
+    });
+    expect(report.low, `${url} contrast`).toEqual([]);
+    expect(report.small, `${url} touch size`).toEqual([]);
+    expect(report.main, `${url} main buttons`).toBeLessThanOrEqual(1);
+  }
 });
 
 test.describe('service worker', () => {
@@ -109,285 +554,15 @@ test.describe('service worker', () => {
       '/engine.js',
       '/train.js',
       '/reading-bank.json',
+      '/lesson-screen.js',
       '/fonts/BeVietnamPro-Regular.ttf',
+      '/fonts/Itim-Regular.ttf',
     ])
       expect(cached.keys, file).toContain(file);
     await context.setOffline(true);
     await page.reload();
-    await expect(page.locator('#board button').first()).toBeVisible();
+    await page.locator('#home-start').click();
+    await expect(page.locator('#lesson-board button')).toHaveCount(25);
     await context.setOffline(false);
   });
-});
-
-test('journal notes are saved and linked only for http(s) URLs', async ({ page }) => {
-  await page.goto('/train.html');
-  await page.locator('.practice-plan summary').click();
-  await page.locator('#game-url').fill('https://online-go.com/game/1');
-  await page.locator('#game-note').fill('Bỏ sót đáp trả ở nước 12');
-  await page.locator('#game-form button[type=submit]').click();
-  const item = page.locator('#game-list .game-item').first();
-  await expect(item).toContainText('Bỏ sót đáp trả');
-  await expect(item.locator('a')).toHaveAttribute('href', 'https://online-go.com/game/1');
-});
-
-test('a mistake shows up in the topic panel and clicking the topic opens a puzzle', async ({
-  page,
-}) => {
-  await page.goto('/train.html');
-  await page.locator('#mode-practice').click();
-  await page.locator('#board button').first().click();
-  await expect(page.locator('#feedback')).not.toBeEmpty();
-  await page.reload();
-  await openRail(page);
-  const row = page.locator('#topic-stats .topic-row').first();
-  await page.locator('#topic-panel').evaluate((el) => (el.open = true));
-  await expect(row).toBeVisible();
-  await row.click();
-  await expect(page.locator('#board button').first()).toBeVisible();
-  await expect(page.locator('#title')).not.toHaveText(/Đang tải/);
-  await expect(page.locator('.sheet-close')).toBeHidden(); // picking a topic closes the sheet
-});
-
-test('a game against the bot is saved and resumed after reload', async ({ page }) => {
-  const errors = noErrors(page);
-  await page.goto('/?play=1');
-  const points = page.locator('#board button');
-  await expect(points).toHaveCount(81);
-  await points.nth(40).click();
-  if (await page.locator('#confirm-point').isVisible())
-    await page.locator('#confirm-point').click();
-  await expect(page.locator('#game-save-status')).toContainText('Đã lưu');
-  await expect(page.locator('#turn')).toContainText('Lượt của bạn');
-  const stones = await page.locator('#board .stone').count();
-  expect(stones).toBeGreaterThanOrEqual(2);
-  await page.evaluate(() => {
-    const box = document.getElementById('show-liberties');
-    box.checked = true;
-    box.dispatchEvent(new Event('change'));
-  });
-  await points.nth(40).click();
-  await expect(page.locator('#board .liberty').first()).toBeVisible();
-  const mark = await page.locator('#board .liberty').first().boundingBox();
-  expect(mark.width).toBeGreaterThan(4);
-  expect(mark.height).toBeGreaterThan(4);
-  await page.reload();
-  await expect(page.locator('#show-liberties')).toBeChecked();
-  await page.goto('/?play=1');
-  await expect(page.locator('#board .stone')).toHaveCount(stones);
-  expect(errors).toEqual([]);
-});
-
-test('an unreadable saved game still opens play mode with a fresh game', async ({ page }) => {
-  const errors = noErrors(page);
-  await page.goto('/');
-  const broken = JSON.stringify({ version: 1, size: 9, moves: [{ color: 2, point: 0 }] });
-  await page.evaluate(([key, value]) => localStorage.setItem(key, value), ['igo-game-v1', broken]);
-  await page.goto('/?play=1');
-  await expect(page.locator('#title')).toHaveText('Luyện chơi 9×9');
-  await expect(page.locator('#board .stone')).toHaveCount(0);
-  const kept = await page.evaluate(() => localStorage.getItem('igo-game-v1-broken'));
-  expect(kept).toBe(broken);
-  await page.locator('#board button').nth(40).click();
-  if (await page.locator('#confirm-point').isVisible())
-    await page.locator('#confirm-point').click();
-  await expect(page.locator('#turn')).toContainText('Lượt của bạn');
-  expect(errors).toEqual([]);
-});
-
-test('lesson completion is remembered across reloads', async ({ page }) => {
-  await page.goto('/');
-  await page.evaluate(() => localStorage.setItem('igo-progress', JSON.stringify([0, 'bogus'])));
-  await page.reload();
-  const saved = await page.evaluate(() => localStorage.getItem('igo-progress'));
-  expect(JSON.parse(saved)).toEqual([0, 'bogus']); // load must not rewrite storage
-  await expect(page.locator('#progress-text')).toContainText('1');
-});
-
-test('search-level bot replies through the worker', async ({ page }) => {
-  await page.goto('/?play=1');
-  await page.locator('#bot-level').selectOption('search');
-  await page.locator('#board button').nth(40).click();
-  if (await page.locator('#confirm-point').isVisible())
-    await page.locator('#confirm-point').click();
-  await expect(page.locator('#turn')).toContainText('Lượt của bạn', { timeout: 20000 });
-  await expect(page.locator('#board .stone')).toHaveCount(2);
-});
-
-test('a finished game offers dead-stone suggestions and analysis through the worker', async ({
-  page,
-}) => {
-  test.setTimeout(90000);
-  await page.goto('/');
-  const saved = {
-    version: 1,
-    size: 9,
-    difficulty: 'easy',
-    komi: 6.5,
-    moves: [
-      { color: 1, point: 40 },
-      { color: 2, point: 30 },
-      { color: 1, point: -1 },
-      { color: 2, point: -1 },
-    ],
-  };
-  await page.evaluate(
-    ([key, value]) => localStorage.setItem(key, value),
-    ['igo-game-v1', JSON.stringify(saved)]
-  );
-  await page.goto('/?play=1');
-  await expect(page.locator('#scoring-panel')).toBeVisible();
-  await expect(page.locator('#score-detail')).toContainText('Đen');
-  await page.locator('#suggest-dead').click();
-  await expect(page.locator('#dead-status')).not.toHaveText(/Đang mô phỏng/, { timeout: 30000 });
-  await expect(page.locator('#dead-status')).not.toBeEmpty();
-  await page.locator('#analysis-panel summary').click();
-  await page.locator('#analyze-game').click();
-  await expect(page.locator('#analysis-output')).not.toHaveText(/Đang/, { timeout: 60000 });
-});
-
-test('a reading puzzle is checked by the worker and the hint escalates', async ({ page }) => {
-  const errors = noErrors(page);
-  await page.goto('/train.html?stage=reading');
-  await page.locator('#mode-practice').click();
-  await expect(page.locator('#reading-controls')).toBeVisible();
-  await page.locator('#hint').click();
-  await expect(page.locator('#feedback')).not.toBeEmpty({ timeout: 20000 });
-  await expect(page.locator('#hint')).toContainText('2/3');
-  await page.locator('#board button').first().click();
-  await expect(page.locator('#turn')).not.toContainText('Đang kiểm tra', { timeout: 20000 });
-  expect(errors).toEqual([]);
-});
-
-test('quiz lessons accept the right answer, reject wrong ones and unlock "next"', async ({
-  page,
-}) => {
-  await page.goto('/');
-  const ids = await page.locator('#lesson-select option').evaluateAll((o) => o.map((x) => x.value));
-  let quizzes = 0;
-  for (const id of ids) {
-    // The select is hidden on desktop (a list is shown instead), so drive it directly.
-    await page.locator('#lesson-select').evaluate((el, value) => {
-      el.value = value;
-      el.dispatchEvent(new Event('change'));
-    }, id);
-    const answers = page.locator('#answers button');
-    if (!(await answers.count())) continue;
-    quizzes++;
-    for (let k = 0; k < (await answers.count()); k++) {
-      await answers.nth(k).click();
-      if (await page.locator('#next').isVisible()) break;
-      await expect(page.locator('#feedback')).toContainText('Chưa đúng');
-    }
-    await expect(page.locator('#next')).toBeVisible();
-    await expect(page.locator('#feedback')).toContainText('Đúng');
-  }
-  expect(quizzes).toBeGreaterThan(0);
-});
-
-test('every board lesson can be solved by following the hints', async ({ page }) => {
-  test.setTimeout(120000);
-  await page.goto('/');
-  const levels = await page.locator('#levels button').count();
-  expect(levels).toBeGreaterThanOrEqual(3);
-  let solved = 0;
-  for (let l = 0; l < levels; l++) {
-    await openRail(page);
-    await page.locator('#levels button').nth(l).click();
-    const ids = await page
-      .locator('#lesson-select option')
-      .evaluateAll((o) => o.map((x) => x.value));
-    for (const id of ids) {
-      await page.locator('#lesson-select').evaluate((el, value) => {
-        el.value = value;
-        el.dispatchEvent(new Event('change', { bubbles: true })); // a real pick bubbles and closes the sheet
-      }, id);
-      if (await page.locator('#answers button').count()) continue; // quiz, covered above
-      for (let step = 0; step < 12 && !(await page.locator('#next').isVisible()); step++) {
-        await page.locator('#hint').click();
-        // Lessons without a fixed target ("place anywhere") highlight nothing: any empty point works.
-        const hinted = page.locator('#board button.hinted');
-        const target = (await hinted.count())
-          ? hinted.first()
-          : page.locator('#board button:not(:has(.stone))').first();
-        await target.click();
-        await page.waitForTimeout(450); // scripted white replies arrive after 400ms
-      }
-      await expect(page.locator('#next'), `lesson ${id}`).toBeVisible();
-      solved++;
-    }
-  }
-  expect(solved).toBeGreaterThan(5);
-});
-
-test('backup export downloads JSON and import restores a journal note', async ({ page }) => {
-  await page.goto('/train.html');
-  await openRail(page);
-  await page.locator('.backup-panel summary').click();
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.locator('#backup-export').click(),
-  ]);
-  expect(download.suggestedFilename()).toMatch(/^igo-backup-\d{4}-\d\d-\d\d\.json$/);
-  const backup = JSON.parse(
-    await (await import('node:fs/promises')).readFile(await download.path(), 'utf8')
-  );
-  expect(backup.kind).toBe('igo-backup');
-  backup.study.games = [
-    { date: '2026-01-01', url: '', note: 'ghi chú từ bản sao lưu', stage: 'foundation' },
-  ];
-  await page.locator('#backup-import').setInputFiles({
-    name: 'b.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify(backup)),
-  });
-  await expect(page.locator('#backup-status')).toContainText('Đã nhập');
-  await closeRail(page);
-  await page.locator('.practice-plan summary').click();
-  await expect(page.locator('#game-list')).toContainText('ghi chú từ bản sao lưu');
-});
-
-test('importing a foreign file is rejected without touching progress', async ({ page }) => {
-  await page.goto('/train.html');
-  await openRail(page);
-  await page.locator('.backup-panel summary').click();
-  await page.locator('#backup-import').setInputFiles({
-    name: 'x.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from('{"hello":1}'),
-  });
-  await expect(page.locator('#backup-status')).not.toContainText('Đã nhập');
-  await expect(page.locator('#backup-status')).not.toBeEmpty();
-});
-
-test('review mode with no history shows the empty-queue message', async ({ page }) => {
-  await page.goto('/train.html');
-  await page.locator('#mode-review').click();
-  await expect(page.locator('#title')).toHaveText('Chưa có bài cần ôn ở mốc này');
-  await expect(page.locator('#hint')).toBeDisabled();
-  await page.locator('#mode-practice').click();
-  await expect(page.locator('#title')).not.toHaveText(/Chưa có bài/);
-});
-
-test('every training stage opens a puzzle; quiz puzzles take an answer', async ({ page }) => {
-  await page.goto('/train.html');
-  await page.locator('#mode-practice').click();
-  const stages = await page
-    .locator('#stage-select option')
-    .evaluateAll((o) => o.map((x) => x.value));
-  expect(stages.length).toBeGreaterThanOrEqual(5);
-  let quizzes = 0;
-  for (const stage of stages) {
-    await page.locator('#stage-select').evaluate((el, value) => {
-      el.value = value;
-      el.dispatchEvent(new Event('change'));
-    }, stage);
-    await expect(page.locator('#title')).not.toHaveText(/Đang tải|Chưa có bài/);
-    const answers = page.locator('#answers button');
-    if (await answers.count()) {
-      quizzes++;
-      await answers.first().click();
-      await expect(page.locator('#feedback')).not.toBeEmpty();
-    }
-  }
-  expect(quizzes).toBeGreaterThan(0);
 });

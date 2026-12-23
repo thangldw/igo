@@ -1,8 +1,8 @@
 // Shared state and small helpers of the training page.
 
-import { stages } from './curriculum.js';
 import { storageStatusText } from './train-view.js';
 import { createReadingClient } from './reading-client.js';
+import { stoneSvg } from './stone-art.js';
 import { saveStudy } from './study-storage.js';
 import { coordinate as boardCoordinate } from './board-view.js';
 
@@ -14,6 +14,7 @@ export const $ = (id) => document.getElementById(id),
  * @typedef {{ board: number[], point: number, color: number, refute?: boolean }} TraceStep
  * @typedef {{ id: string, correct: boolean, ms: number }} TestResult
  * @typedef {{
+ *   solvedIds: Set<string>,
  *   bank: any[], study: any, stage: string, topic: string, mode: string, queue: any[],
  *   index: number, puzzle: any, board: number[], history: string[], remaining: number,
  *   last: number, selected: number, hinted: number, busy: boolean, finished: boolean,
@@ -25,6 +26,7 @@ export const $ = (id) => document.getElementById(id),
  */
 /** @type {TrainState} */
 export const train = {
+  solvedIds: new Set(),
   bank: [],
   study: undefined,
   stage: 'foundation',
@@ -58,23 +60,21 @@ export const train = {
 
 export const reading = createReadingClient();
 
-export function showPuzzle() {
-  const heading = $('test-result').hidden ? $('title') : $('test-result');
-  heading.tabIndex = -1;
-  heading.focus({ preventScroll: true });
-  heading.scrollIntoView({ block: 'start' });
-}
-
-export const stageInfo = () => stages.find((s) => s.id === train.stage);
-
 /** @param {number} point @param {number} size */
 export const coordinate = (point, size) =>
   point === -1 ? 'bỏ lượt' : boardCoordinate(point, size);
+
+/** Kuro's face next to the task follows the last answer. */
+const MOOD = /** @type {Record<string, import('./stone-art.js').Mood>} */ ({
+  success: 'cheer',
+  error: 'worry',
+});
 
 /** @param {string} text @param {string} [type] */
 export function feedback(text, type = '') {
   $('feedback').textContent = text;
   $('feedback').className = type;
+  $('face').innerHTML = stoneSvg(1, MOOD[type] || 'happy');
 }
 
 export function save() {

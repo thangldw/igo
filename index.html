@@ -4,279 +4,281 @@
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src &#x27;self&#x27;; script-src &#x27;self&#x27;; style-src &#x27;self&#x27;; img-src &#x27;self&#x27; data:; font-src &#x27;self&#x27;; connect-src &#x27;self&#x27; https://online-go.com; worker-src &#x27;self&#x27;; manifest-src &#x27;self&#x27;; object-src &#x27;none&#x27;; base-uri &#x27;self&#x27;; form-action &#x27;self&#x27;"
+      content="default-src 'self'; script-src 'self' https://cloud.umami.is; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://online-go.com https://gateway.umami.is; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
     />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#1d4ed8" />
-    <title>Igo — Luyện cờ vây từ nhập môn đến nâng cao</title>
-    <link rel="stylesheet" href="/css/icons.css?v=20260714" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#2d2468" />
+    <title>Igo: học cờ vây qua từng thẻ bài</title>
+    <meta
+      name="description"
+      content="Học cờ vây từ con số không bằng những thế cờ nhỏ. Miễn phí, tiếng Việt, không cần tài khoản."
+    />
     <link rel="stylesheet" href="/css/tokens.css?v=20261102b" />
-    <link rel="stylesheet" href="/css/site-shell.css?v=20261011vi" />
-    <link rel="stylesheet" href="/css/homepage.css?v=20261125-apps" />
-    <link rel="stylesheet" href="./style.css" />
     <link rel="stylesheet" href="/css/support-dialog.css?v=cfa422be" />
     <script defer src="/js/support-dialog.js?v=71aac8df"></script>
-    <link
-      rel="preload"
-      href="/assets/fonts/InterVariable.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
-    <link rel="stylesheet" href="./workspace.css" />
+    <link rel="preload" href="./fonts/Itim-Regular.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="stylesheet" href="./style.css" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <script type="module" src="./register-sw.js"></script>
   </head>
-  <body class="site-page resume-home">
+  <body data-support-shared>
     <a class="skip-link" href="#main">Bỏ qua menu, tới nội dung</a>
-    <header class="site-header home-header" id="siteHeader">
-      <div class="site-shell-inner">
-        <a class="site-brand" href="/" aria-label="Trang chủ Thang Luu"
-          ><span class="site-brand-mark" aria-hidden="true">t:&gt;</span><span>Thang Luu</span></a
-        >
-        <nav class="site-nav" aria-label="Điều hướng trang">
-          <a href="/apps/" data-site-nav="apps">Ứng dụng</a
-          ><a href="/community/" data-site-nav="community">Cộng đồng</a>
-        </nav>
-        <div class="header-actions"><span id="supportSlot"></span></div>
-      </div>
+    <header class="topbar">
+      <a class="logo" href="./" aria-label="Igo, về trang đầu">igo</a>
+      <nav class="tabs" aria-label="Các phần của Igo">
+        <a data-nav="learn" href="./index.html" aria-current="page">Học</a>
+        <a data-nav="train" href="./train.html">Luyện tập</a>
+        <a data-nav="play" href="./index.html?play=1">Chơi với máy</a>
+        <a data-nav="review" href="./review.html">Xem lại ván</a>
+      </nav>
     </header>
-    <div class="app-bar">
-      <div class="app-bar-inner">
-        <a class="brand app-owner-title" href="./" aria-label="Igo · trang bắt đầu"
-          >igo<span>囲碁</span></a
-        >
-        <nav class="app-steps" aria-label="Các bước học Igo">
-          <a data-nav="learn" href="./index.html" aria-current="page"
-            ><span class="step-num" aria-hidden="true">1</span>Học cách chơi</a
-          ><a data-nav="train" href="./train.html"
-            ><span class="step-num" aria-hidden="true">2</span>Luyện bài tập</a
-          ><a data-nav="play" href="./index.html?play=1"
-            ><span class="step-num" aria-hidden="true">3</span>Chơi với máy</a
-          ><a data-nav="review" href="./review.html"
-            ><span class="step-num" aria-hidden="true">4</span>Xem lại ván</a
-          >
-        </nav>
-      </div>
-    </div>
-    <main id="main" tabindex="-1" class="learn-main">
-      <aside>
-        <h1 class="page-title">Học cách chơi</h1>
-        <p class="page-lede side-lessons">
-          Chưa biết chơi? Đi lần lượt Nhập môn, Trung cấp, Nâng cao.
-        </p>
-        <p class="page-lede side-game">
-          Bạn cầm Đen, máy cầm Trắng. Ván tự lưu trên trình duyệt này và mở lại ở đây để đánh tiếp.
-        </p>
-        <div class="side-lessons">
-          <div id="levels" role="group" aria-label="Trình độ bài học"></div>
-          <p id="level-summary"></p>
-          <label class="mobile-picker" for="lesson-select"
-            >Chọn bài học<select id="lesson-select"></select
-          ></label>
-          <nav id="lessons" aria-label="Chọn bài học"></nav>
-          <div class="progress-label"><span>Tiến độ bài học</span><b id="progress-text"></b></div>
-          <div class="progress"><div id="progress-bar"></div></div>
-          <small class="storage-note">Lưu trên trình duyệt này.</small>
-        </div>
-      </aside>
-      <section class="workspace">
-        <div class="board-heading">
+    <main id="main" tabindex="-1">
+      <section data-screen="home">
+        <div class="cover">
           <div>
-            <div class="eyebrow" id="chapter"></div>
-            <h2 id="title"></h2>
+            <h1 id="home-title">Giải một thế cờ, lật một thẻ</h1>
+            <p id="home-lead"></p>
+            <div class="go">
+              <a class="btn" id="home-start" href="?lesson=beginner-0">Lật thẻ đầu tiên</a>
+              <button class="quiet" id="home-skip" type="button">Mình đã biết luật</button>
+            </div>
           </div>
-          <span id="board-size" class="pill"></span>
+          <div class="fan" id="fan" aria-hidden="true"></div>
         </div>
-        <div class="stage">
-          <div class="stage-board">
-            <div class="board-scroll">
-              <div id="play-surface" class="play-surface">
-                <div id="board" role="group" aria-label="Bàn cờ vây"></div>
-              </div>
+        <div class="wrap" id="decks"></div>
+        <div class="band">
+          <div class="wrap">
+            <div>
+              <h2>Đã biết chơi rồi?</h2>
+              <p>Vào thẳng 210 thẻ luyện tập, hoặc thử sức với máy.</p>
             </div>
-            <div id="board-footer" class="board-footer">
-              <span id="turn"></span><span id="captured"></span><span id="game-clock" hidden></span>
+            <div class="go">
+              <a class="btn2" href="./train.html">Luyện tập</a>
+              <a class="btn2" href="?play=1">Chơi với máy</a>
             </div>
           </div>
-          <div class="stage-panel">
-            <p id="description" class="lesson-instruction"></p>
-            <details id="terms" class="term-help"></details>
-            <div id="concept" class="concept" hidden></div>
-            <div id="game-controls" hidden>
-              <div class="ctl-rank" aria-live="polite">
-                <div>
-                  <span class="rank-label">Hạng ước lượng</span><strong id="rank-name"></strong>
-                </div>
-                <div id="rank-stats" class="rank-stats"></div>
-                <p id="rank-tip" class="rank-tip" hidden></p>
-              </div>
-              <div class="ctl-turn" role="toolbar" aria-label="Thao tác trong ván">
-                <button id="pass">Bỏ lượt</button><button id="undo">Lùi lượt</button>
-              </div>
-              <div class="ctl-options">
-                <label><input id="confirm-move" type="checkbox" /> Xác nhận trước khi đặt</label
-                ><label><input type="checkbox" id="show-liberties" /> Hiện khí khi chọn quân</label
-                ><label><input type="checkbox" id="sound-on" /> Âm thanh &amp; rung</label
-                ><button id="confirm-point" hidden>Đặt quân ở điểm đã chọn</button
-                ><button id="cancel-point" hidden>Hủy chọn</button>
-              </div>
-              <div class="ctl-live">
-                <label for="bot-level"
-                  >Mức máy
-                  <select id="bot-level">
-                    <option value="easy">Dễ · mới học</option>
-                    <option value="search">Tìm kiếm · xét cách đối thủ đáp</option>
-                    <option value="basic">Cơ bản · ưu tiên bắt và cứu quân</option>
-                    <option value="mcts">Mạnh · Monte Carlo (~1,5 giây)</option>
-                    <option value="master">Rất mạnh · Monte Carlo (~4 giây)</option>
-                    <option value="net">AI · mạng KataGo (tải 5 MB lần đầu)</option>
-                    <option value="netpro">AI đọc sâu · KataGo + tìm kiếm (~3 giây)</option>
-                  </select></label
-                >
-              </div>
-              <div class="ctl-record">
-                <button id="review-game">Xem lại ván này →</button
-                ><button id="export-game">Tải SGF</button>
-                <span id="game-save-status" role="status"></span>
-              </div>
-              <details class="ctl-newgame">
-                <summary>Ván mới</summary>
-                <div class="ctl-setup">
-                  <label for="game-size"
-                    >Bàn cờ
-                    <select id="game-size">
-                      <option value="9">9×9 · tập luật</option>
-                      <option value="13">13×13 · bước chuyển tiếp</option>
-                      <option value="19">19×19 · bàn chuẩn</option>
-                    </select></label
-                  ><label for="game-handicap"
-                    >Chấp
-                    <select id="game-handicap">
-                      <option value="0">Không chấp</option>
-                      <option value="2">2 quân</option>
-                      <option value="3">3 quân</option>
-                      <option value="4">4 quân</option>
-                      <option value="5">5 quân</option>
-                      <option value="6">6 quân</option>
-                      <option value="7">7 quân</option>
-                      <option value="8">8 quân</option>
-                      <option value="9">9 quân</option>
-                    </select></label
-                  ><label for="game-komi"
-                    >Komi
-                    <select id="game-komi">
-                      <option value="6.5" selected>6,5 (không chấp)</option>
-                      <option value="7.5">7,5</option>
-                      <option value="5.5">5,5</option>
-                      <option value="3.5">3,5</option>
-                      <option value="0.5">0,5 (có chấp)</option>
-                      <option value="0">0</option>
-                    </select></label
-                  ><label for="clock-limit"
-                    >Đồng hồ của bạn
-                    <select id="clock-limit">
-                      <option value="0">Tắt</option>
-                      <option value="300">5 phút</option>
-                      <option value="600">10 phút</option>
-                      <option value="1200">20 phút</option>
-                      <option value="1800">30 phút</option>
-                    </select></label
-                  >
-                </div>
-                <button id="new-game" class="primary">Bắt đầu ván mới</button>
-              </details>
-            </div>
-            <section id="scoring-panel" hidden>
-              <h3>Kết thúc ván</h3>
-              <p id="score-result" class="score-result" role="status"></p>
-              <p id="score-hint">
-                Nhấn một nhóm để đánh dấu/bỏ đánh dấu quân chết. Màu trên vùng trống chỉ đất của mỗi
-                bên. Khi đã đúng, bấm “Chốt kết quả”.
-              </p>
-              <label for="score-rule"
-                >Cách đếm
-                <select id="score-rule">
-                  <option value="chinese" selected>Diện tích (kiểu Trung Quốc)</option>
-                  <option value="japanese">Lãnh thổ (kiểu Nhật)</option>
+        </div>
+      </section>
+
+      <section data-screen="lesson" id="lesson" class="desk" hidden></section>
+
+      <section data-screen="deck-done" class="finish" hidden>
+        <div id="deck-face"></div>
+        <h1 id="deck-title"></h1>
+        <p id="deck-text"></p>
+        <div class="go">
+          <button class="btn" id="deck-play" type="button">Chơi một ván với máy</button>
+          <a class="btn2" id="deck-next" href="?"></a>
+          <a class="quiet" href="?">Về các bộ thẻ</a>
+        </div>
+        <div class="invite" id="deck-invite"></div>
+      </section>
+
+      <section data-screen="setup" class="wrap" hidden>
+        <h1 id="setup-title">Chọn đối thủ</h1>
+        <div id="resume-box" class="panel resume" hidden>
+          <p id="resume-text"></p>
+          <a class="btn" id="resume-game" href="?play=1&amp;view=game">Chơi tiếp</a>
+        </div>
+        <button class="quiet" id="other-game" type="button" hidden>Bắt đầu ván khác</button>
+        <a class="quiet" id="last-result" href="?play=1&amp;view=game" hidden
+          >Xem kết quả ván trước</a
+        >
+        <div id="setup-box">
+          <p>Bạn cầm quân đen và đi trước. Ván tự lưu để lần sau chơi tiếp.</p>
+          <fieldset class="opponents">
+            <legend class="sr-only">Đối thủ</legend>
+            <div class="deck" id="opponents"></div>
+          </fieldset>
+          <p id="rank-tip" class="tip" hidden></p>
+          <fieldset class="sizes">
+            <legend>Cỡ bàn</legend>
+            <label class="chip"
+              ><input type="radio" name="size" value="9" /><span>9×9, ván ngắn</span></label
+            >
+            <label class="chip"
+              ><input type="radio" name="size" value="13" /><span>13×13, vừa</span></label
+            >
+            <label class="chip"
+              ><input type="radio" name="size" value="19" /><span>19×19, bàn chuẩn</span></label
+            >
+          </fieldset>
+          <details class="panel">
+            <summary>Tùy chỉnh ván</summary>
+            <div class="fields">
+              <label for="game-handicap"
+                >Chấp quân
+                <select id="game-handicap">
+                  <option value="0">Không chấp</option>
+                  <option value="2">2 quân</option>
+                  <option value="3">3 quân</option>
+                  <option value="4">4 quân</option>
+                  <option value="5">5 quân</option>
+                  <option value="6">6 quân</option>
+                  <option value="7">7 quân</option>
+                  <option value="8">8 quân</option>
+                  <option value="9">9 quân</option>
+                </select></label
+              ><label for="game-komi"
+                >Komi, điểm bù cho Trắng
+                <select id="game-komi">
+                  <option value="6.5" selected>6,5 (không chấp)</option>
+                  <option value="7.5">7,5</option>
+                  <option value="5.5">5,5</option>
+                  <option value="3.5">3,5</option>
+                  <option value="0.5">0,5 (có chấp)</option>
+                  <option value="0">0</option>
+                </select></label
+              ><label for="clock-limit"
+                >Đồng hồ của bạn
+                <select id="clock-limit">
+                  <option value="0">Tắt</option>
+                  <option value="300">5 phút</option>
+                  <option value="600">10 phút</option>
+                  <option value="1200">20 phút</option>
+                  <option value="1800">30 phút</option>
                 </select></label
               >
-              <div class="score-actions">
-                <button id="confirm-score" class="primary">Chốt kết quả</button
-                ><button id="suggest-dead">Gợi ý quân chết</button
-                ><button id="resume-scoring">Chơi tiếp để giải quyết tranh chấp</button
-                ><button id="reopen-score" hidden>Sửa lại quân chết</button>
+            </div>
+          </details>
+          <p id="replace-note" class="tip" hidden>Ván đang dở sẽ được thay bằng ván mới.</p>
+          <button id="new-game" class="btn" type="button">Bắt đầu ván</button>
+        </div>
+        <p id="rank" class="rank" hidden>
+          Hạng ước lượng: <strong id="rank-name"></strong>. <span id="rank-stats"></span>
+        </p>
+      </section>
+
+      <section data-screen="game" class="desk" hidden>
+        <div class="bar">
+          <button class="close" type="button" data-leave aria-label="Đóng, ván vẫn được lưu">
+            ✕
+          </button>
+          <h1 id="game-title"></h1>
+          <span id="game-clock" class="clock" hidden></span>
+        </div>
+        <div class="play">
+          <div class="status"><span id="turn" role="status"></span><span id="captured"></span></div>
+          <div class="goban real" id="board" role="group" aria-label="Bàn cờ vây"></div>
+          <div class="under">
+            <div class="actions" role="toolbar" aria-label="Thao tác trong ván">
+              <button class="btn2" id="pass" type="button">Bỏ lượt</button>
+              <button class="btn2" id="undo" type="button">Lùi lượt</button>
+              <button class="btn" id="confirm-point" type="button" hidden>Đặt quân</button>
+              <button class="btn2" id="cancel-point" type="button" hidden>Bỏ chọn</button>
+            </div>
+            <p id="feedback" role="status" aria-live="polite"></p>
+
+            <section id="scoring-panel" class="panel" hidden>
+              <h2>Tính điểm</h2>
+              <p id="score-result" class="score" role="status"></p>
+              <p id="score-hint">
+                Chạm vào một nhóm để đánh dấu quân chết, chạm lại để bỏ dấu. Màu trên điểm trống cho
+                biết đất của mỗi bên.
+              </p>
+              <button id="confirm-score" class="btn" type="button">Chốt kết quả</button>
+              <div class="actions">
+                <button id="suggest-dead" class="btn2" type="button">Gợi ý quân chết</button>
+                <button id="resume-scoring" class="btn2" type="button">Chơi tiếp</button>
               </div>
               <p id="dead-status" role="status"></p>
-              <details class="score-breakdown">
+              <details>
                 <summary>Cách tính điểm</summary>
+                <label for="score-rule"
+                  >Cách đếm
+                  <select id="score-rule">
+                    <option value="chinese" selected>Diện tích (kiểu Trung Quốc)</option>
+                    <option value="japanese">Lãnh thổ (kiểu Nhật)</option>
+                  </select></label
+                >
                 <p id="score-detail"></p>
                 <p>
-                  Đếm diện tích: quân sống + đất, Trắng thêm komi. Không cộng quân đã bắt lần nữa.
-                  Đếm lãnh thổ: đất + tù binh (quân bắt được trong ván và quân chết của đối phương),
-                  Trắng thêm komi; quân sống và điểm trung lập không tính. Luật Nhật không tính đất
-                  trong mắt seki; ở đây chưa xử lý ngoại lệ đó. “Gợi ý quân chết” ước lượng từ các
-                  ván mô phỏng ngẫu nhiên, không phải chứng minh; hãy kiểm tra từng nhóm, nhất là
-                  seki và nhóm còn tranh chấp.
+                  Đếm diện tích: quân sống cộng đất, Trắng thêm komi. Không cộng quân đã bắt lần
+                  nữa. Đếm lãnh thổ: đất cộng tù binh (quân bắt được trong ván và quân chết của đối
+                  phương), Trắng thêm komi; quân sống và điểm trung lập không tính. Luật Nhật không
+                  tính đất trong mắt seki; ở đây chưa xử lý ngoại lệ đó.
+                </p>
+                <p>
+                  “Gợi ý quân chết” ước lượng từ các ván mô phỏng ngẫu nhiên, không phải chứng minh.
+                  Hãy kiểm tra từng nhóm, nhất là seki và nhóm còn tranh chấp.
                 </p>
               </details>
             </section>
-            <details id="analysis-panel" hidden>
-              <summary>Phân tích sau ván</summary>
+
+            <section id="result-card" class="cd result" hidden>
+              <span class="f tint-2" id="result-face"></span>
+              <h2 id="result-title" tabindex="-1"></h2>
+              <p id="result-text"></p>
+              <p id="result-rank"></p>
+              <button id="again" class="btn" type="button">Ván mới</button>
+              <button id="review-game" class="btn2" type="button">Xem lại ván</button>
+              <button id="reopen-score" class="quiet" type="button">Sửa lại quân chết</button>
+              <div class="invite" id="result-invite"></div>
+            </section>
+
+            <details id="analysis-panel" class="panel" hidden>
+              <summary>Phân tích ván này</summary>
               <p>
-                Biểu đồ là tỉ lệ thắng của Đen (bạn) sau mỗi nước, ước lượng bằng mô phỏng ngẫu
-                nhiên tới cuối ván, nên có nhiễu. Danh sách bên dưới là nước engine nội bộ (sâu 2
-                lượt) gợi ý xem lại. Hãy thử biến và kiểm tra kết luận.
+                Biểu đồ là tỉ lệ thắng của bạn sau mỗi nước, ước lượng bằng mô phỏng ngẫu nhiên nên
+                có nhiễu. Danh sách bên dưới là những nước máy gợi ý xem lại, tính sâu 2 lượt.
               </p>
-              <button id="analyze-game">Phân tích ván này</button>
+              <button id="analyze-game" class="btn2" type="button">Phân tích</button>
               <figure id="winrate-figure" class="winrate-figure" hidden>
                 <div id="winrate-chart"></div>
                 <figcaption id="winrate-mistakes"></figcaption>
               </figure>
               <p id="analysis-output" role="status"></p>
             </details>
-            <p id="size-help" class="size-help" hidden aria-live="polite"></p>
-            <div id="feedback" role="status" aria-live="polite"></div>
-            <div id="answers"></div>
-            <div class="board-actions" role="toolbar" aria-label="Thao tác bài học">
-              <button id="previous" aria-label="Bài trước">
-                ←<span class="label-wide"> Bài trước</span></button
-              ><button id="hint">Gợi ý</button><button id="retry">Làm lại</button
-              ><button id="next" class="primary" hidden>Bài tiếp theo →</button>
-            </div>
-            <aside class="guide">
-              <div class="eyebrow">GÓC HƯỚNG DẪN</div>
-              <h3 id="guide-title"></h3>
-              <div class="note">
-                <span>ĐIỀU CẦN NHỚ</span>
-                <p id="tip"></p>
-              </div>
-              <details class="workflow-help side-lessons">
-                <summary>Cách học</summary>
-                <p>
-                  1. Chọn bài bên trái. 2. Đọc yêu cầu. 3. Nhấn bàn cờ hoặc chọn đáp án. Làm xong
-                  thì bấm “Bài tiếp theo”.
-                </p>
-              </details>
-              <div class="glossary">
-                <a href="https://www.britgo.org/intro/intro2.html" target="_blank" rel="noopener"
-                  >Đọc luật cờ vây ↗</a
-                >
-              </div>
-            </aside>
+
+            <details id="game-more" class="panel">
+              <summary>Thêm</summary>
+              <p id="game-extra"></p>
+              <label class="check"
+                ><input id="confirm-move" type="checkbox" /> Hỏi lại trước khi đặt quân</label
+              >
+              <label class="check"
+                ><input id="show-liberties" type="checkbox" /> Hiện khí khi chạm vào quân</label
+              >
+              <label class="check"><input id="sound-on" type="checkbox" /> Âm thanh và rung</label>
+              <label for="bot-level"
+                >Đổi mức máy
+                <select id="bot-level"></select
+              ></label>
+              <button id="export-game" class="btn2" type="button">Tải ván (SGF)</button>
+              <p>
+                Hai bên bỏ lượt liên tiếp thì ván kết thúc. Trước đó hãy chơi tiếp để bắt hết quân
+                chết.
+              </p>
+              <p id="game-save-status" role="status"></p>
+            </details>
           </div>
         </div>
       </section>
-    </main>
 
-    <footer class="home-foot">
-      <p class="footer-signature">
-        <span>Làm việc bằng sự tận tâm, vững vàng, tự do</span>
-        <span>© <span data-footer-year>2026</span> Thang Luu</span>
+      <dialog id="card-dialog" class="card-dialog" aria-labelledby="card-heading">
+        <h2 id="card-heading" class="sr-only">Thẻ đã lật</h2>
+        <div id="card-big"></div>
+        <div>
+          <p id="card-text"></p>
+          <p id="card-more"></p>
+          <a class="btn" id="card-replay" href="?">Chơi lại thế này</a>
+          <button class="quiet" id="card-close" type="button">Đóng</button>
+        </div>
+      </dialog>
+    </main>
+    <footer class="foot">
+      <p>
+        Miễn phí, không cần tài khoản. Tiến độ lưu trên trình duyệt này. Igo đếm lượt dùng ẩn danh,
+        không gửi nước đi hay ghi chú của bạn.
+      </p>
+      <p>
+        © <span data-footer-year>2026</span> <a href="/">Thang Luu</a>
+        <a href="/apps/">Ứng dụng khác</a>
+        <button class="quiet" type="button" data-support-open hidden>Ủng hộ</button>
       </p>
     </footer>
-    <script defer src="./footer.js"></script>
+    <script type="module" src="./footer.js"></script>
     <script type="module" src="./app.js"></script>
   </body>
 </html>

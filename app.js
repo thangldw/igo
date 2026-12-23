@@ -1,42 +1,56 @@
-import { lessons } from './lessons.js';
+// Entry point of the "Học" and "Chơi với máy" page.
 import { GAME_KEY, REVIEW_GAME_KEY, recordSgf } from './game-record.js';
-import { analysisSummary, resultCode, resultText } from './game-text.js';
+import { analysisSummary, resultCode } from './game-text.js';
 import { areaScore, territoryScore } from './area-score.js';
 import { setSound, soundOn } from './game-feel.js';
-import {
-  dayStreak,
-  dropResult,
-  gameId,
-  loadResults,
-  rankName,
-  ratingFrom,
-  recordResult,
-  suggestion,
-} from './play-rank.js';
-import { loadLessonId, readItem, writeItem } from './lesson-storage.js';
-import { $, app, clock, current, message, pointName, search } from './play-state.js';
-import {
-  enterPlay,
-  finish,
-  persist,
-  record,
-  reply,
-  resume,
-  saveTurn,
-  savedSizeMatches,
-  start,
-} from './game-flow.js';
-import { load, savedLessonIndex, showLesson } from './lesson-flow.js';
+import { dropResult, gameId, rankName, recordResult } from './play-rank.js';
+import { readItem, writeItem } from './lesson-storage.js';
+import { $, app, clock, message, pointName, search } from './play-state.js';
+import { finish, persist, record, reply, resume, saveTurn, showTitle, start } from './game-flow.js';
 import { click, draw } from './board-draw.js';
-import { initSideSheet } from './side-sheet.js';
+import { gameInProgress, initSetup, showSetup } from './game-setup.js';
+import { LEVELS } from './opponents.js';
+import { initLearn, showDeckDone, showHome, showLesson } from './learn.js';
+import { go, leave, markNav, show, startRouting } from './screens.js';
 
-initSideSheet(document.querySelector('.learn-main > aside'), 'Chọn bài & tiến độ');
+initLearn();
+initSetup();
+for (const level of LEVELS) $('bot-level').append(new Option(level.name, level.id));
 
-$('game-handicap').onchange = () => {
-  $('game-komi').value = Number($('game-handicap').value) ? '0.5' : '6.5';
+startRouting((params) => {
+  const playing = params.get('play') === '1';
+  markNav(playing ? 'play' : 'learn');
+  if (playing) {
+    if (params.get('view') !== 'game') return showSetup(params.get('size'));
+    if (!app.live) {
+      if (!readItem(GAME_KEY)) return go({ play: '1' }, { replace: true });
+      resume();
+    }
+    document.title = 'Đang chơi với máy | Igo';
+    show('game');
+    return;
+  }
+  const lesson = params.get('lesson'),
+    deck = params.get('deck');
+  if (lesson && showLesson(lesson)) return;
+  if (deck && showDeckDone(deck)) return;
+  showHome();
+});
+
+document.addEventListener('click', (event) => {
+  if (/** @type {HTMLElement} */ (event.target).closest('[data-leave]'))
+    leave(params().get('play') === '1' ? { play: '1' } : {});
+});
+const params = () => new URLSearchParams(location.search);
+
+$('deck-play').onclick = () => {
+  // Never replace a game that is still being played.
+  if (gameInProgress()) return go({ play: '1' });
+  start({ size: 9, level: 'easy', handicap: 0, komi: 6.5 });
+  go({ play: '1', view: 'game' });
 };
 
-setInterval(() => clock.tick(app.mode === 'game', app.ended), 1000);
+setInterval(() => clock.tick(app.live, app.ended), 1000);
 
 $('clock-limit').onchange = () => clock.reset();
 
@@ -46,52 +60,6 @@ $('score-rule').onchange = () => {
       ? 'japanese'
       : 'chinese';
   persist();
-  draw();
-};
-
-document
-  .querySelector('.app-steps a[data-nav="play"]')
-  ?.addEventListener('click', (/** @type {MouseEvent} */ event) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button) return;
-    event.preventDefault();
-    if (app.mode !== 'game') enterPlay();
-  });
-
-document
-  .querySelector('.app-steps a[data-nav="learn"]')
-  ?.addEventListener('click', (/** @type {MouseEvent} */ event) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button || app.mode !== 'game')
-      return;
-    event.preventDefault();
-    load(savedLessonIndex());
-  });
-
-$('new-game').onclick = () => {
-  start();
-  /** @type {HTMLDetailsElement} */ (document.querySelector('.ctl-newgame')).open = false;
-};
-
-$('retry').onclick = () => load(app.lesson);
-
-$('next').onclick = () => {
-  app.lesson === lessons.length - 1 ? start() : load(app.lesson + 1);
-  showLesson();
-};
-
-$('hint').onclick = () => {
-  app.hinted = true;
-  const l = current();
-  if (l.kind === 'count') {
-    app.selected = 12;
-    message('Bốn điểm trống: trên, dưới, trái, phải.');
-  } else if (l.kind === 'territory') message('Vùng trống giữa vòng đen chỉ có một giao điểm.');
-  else
-    message(
-      l.hint ||
-        (l.target !== undefined
-          ? 'Điểm được tô sáng là khí cần tìm.'
-          : 'Chạm một giao điểm trống bất kỳ.')
-    );
   draw();
 };
 
@@ -109,6 +77,8 @@ $('pass').onclick = () => {
     reply();
   }
 };
+
+$('again').onclick = () => go({ play: '1' });
 
 $('undo').onclick = () => {
   if (app.busy || !app.snapshots.length) return;
@@ -137,43 +107,11 @@ $('show-liberties').onchange = () => {
   draw();
 };
 
-$('lesson-select').onchange = () => {
-  load(lessons.findIndex((l) => l.id === $('lesson-select').value));
-  showLesson();
-};
-
-$('previous').onclick = () => {
-  if (app.lesson > 0) {
-    load(app.lesson - 1);
-    showLesson();
-  }
-};
-
 $('confirm-move').checked = window.matchMedia('(max-width:700px)').matches;
 
-const parameters = new URLSearchParams(location.search);
-
-const savedLesson = loadLessonId();
-
-const requestedLesson = lessons.findIndex(
-  (l) => l.id === (parameters.get('lesson') || savedLesson)
-);
-
-$('game-size').value = ['9', '13', '19'].includes(parameters.get('size'))
-  ? parameters.get('size')
-  : '9';
-
-if (parameters.get('play') === '1') {
-  if (readItem(GAME_KEY) && (!parameters.has('size') || savedSizeMatches(parameters.get('size'))))
-    resume();
-  else start();
-} else load(requestedLesson < 0 ? 0 : requestedLesson);
-
-$('bot-level').onchange = () => message('Đã đổi mức máy. Mức mới áp dụng từ lượt máy tiếp theo.');
-
-$('game-size').onchange = () => {
-  $('size-help').textContent =
-    `Đã chọn ${$('game-size').value}×${$('game-size').value}. Bấm “Bắt đầu ván mới” để áp dụng; ván hiện tại giữ nguyên.`;
+$('bot-level').onchange = () => {
+  showTitle();
+  message('Đã đổi mức máy. Mức mới áp dụng từ lượt máy tiếp theo.');
 };
 
 $('export-game').onclick = () => {
@@ -260,18 +198,14 @@ $('confirm-score').onclick = () => {
     won: app.result.startsWith('B'),
   });
   const delta = after - before;
-  renderRank();
-  message(
-    `Đã chốt: ${resultText(app.result)}. Điểm hạng ${delta >= 0 ? '+' : ''}${delta} → ${rankName(after)}.`
-  );
-  // After a win, the portfolio's shared support dialog may ask; it limits itself to once a day.
-  if (app.result.startsWith('B'))
-    /** @type {any} */ (window).thangSupport?.prompt('game_won', { delay: 1500 });
+  $('result-rank').textContent =
+    `Hạng ước lượng của bạn: ${rankName(after)} (${delta >= 0 ? '+' : ''}${delta} điểm).`;
+  message('');
+  $('result-title').focus();
 };
 
 $('reopen-score').onclick = () => {
   dropResult(gameId(record()));
-  renderRank();
   app.result = '';
   persist();
   draw();
@@ -334,22 +268,6 @@ $('analyze-game').onclick = async () => {
 
 /** @type {HTMLInputElement} */ ($('sound-on')).checked = soundOn();
 $('sound-on').onchange = () => setSound(/** @type {HTMLInputElement} */ ($('sound-on')).checked);
-
-function renderRank() {
-  const results = loadResults(),
-    rating = ratingFrom(results),
-    wins = results.filter((g) => g.won).length,
-    streak = dayStreak(results);
-  $('rank-name').textContent = results.length ? rankName(rating) : 'chưa có';
-  $('rank-stats').textContent = results.length
-    ? `${results.length} ván · thắng ${wins} · ${streak ? `chuỗi ${streak} ngày` : 'chơi hôm nay để bắt đầu chuỗi'}`
-    : 'Chốt kết quả cuối ván để bắt đầu tính hạng.';
-  const tip = suggestion(results, $('bot-level').value);
-  $('rank-tip').textContent = tip;
-  $('rank-tip').hidden = !tip;
-}
-renderRank();
-$('bot-level').addEventListener('change', renderRank);
 
 /** Black-winrate line chart with the biggest drops marked. @param {number[]} graph @param {{ move: number, point: number, drop: number }[]} mistakes */
 function renderWinrate(graph, mistakes) {

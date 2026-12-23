@@ -1,8 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGameClock, clockLabel } from '../game-clock.js';
-import { scoreSummary, analysisSummary } from '../game-text.js';
-import { boardPixelWidth } from '../board-view.js';
+import { scoreSummary, analysisSummary, turnText, capturedText } from '../game-text.js';
 
 const fakeElement = () => ({ hidden: true, textContent: '', classList: { toggle() {} } });
 
@@ -72,9 +71,9 @@ test('analysisSummary lists findings or explains that none were found', () => {
   );
 });
 
-test('boardPixelWidth fits the column and viewport but keeps 28px per point', () => {
-  assert.equal(boardPixelWidth({ n: 9, zoom: 1, columnWidth: 600, viewportHeight: 900 }), 600);
-  assert.equal(boardPixelWidth({ n: 9, zoom: 1, columnWidth: 600, viewportHeight: 700 }), 450);
-  assert.equal(boardPixelWidth({ n: 19, zoom: 1, columnWidth: 300, viewportHeight: 400 }), 532);
-  assert.equal(boardPixelWidth({ n: 9, zoom: 1.5, columnWidth: 400, viewportHeight: 900 }), 600);
+test('turn and capture lines of a game', () => {
+  assert.equal(turnText({ ended: true, busy: false }), 'Ván đã kết thúc');
+  assert.equal(turnText({ ended: false, busy: true }), 'Máy đang đi…');
+  assert.equal(turnText({ ended: false, busy: false }), 'Lượt của bạn');
+  assert.equal(capturedText([1, 2]), 'Bắt được: bạn 1, máy 2');
 });

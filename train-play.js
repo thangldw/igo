@@ -19,8 +19,8 @@ import {
 import { badges, studyLevel, newlyEarned, reachedGoal } from './achievements.js';
 import { celebrate } from './train-panels.js';
 import { $, ask, coordinate, feedback, save, train } from './train-state.js';
-import { renderProgress } from './train-session.js';
 import { draw } from './train-board.js';
+import { puzzleCard } from './train-view.js';
 
 function startAttempt() {
   if (!train.attemptStarted) {
@@ -45,7 +45,6 @@ function fail(text) {
   train.streak = 0;
   reveal(train.study, train.puzzle.id);
   save();
-  renderProgress();
   feedback(text, 'error');
   if (train.mode === 'test') {
     train.finished = true;
@@ -54,11 +53,8 @@ function fail(text) {
       correct: false,
       ms: Date.now() - train.startedAt,
     });
-    $('next').disabled = false;
-    $('next').classList.add('primary');
     $('explanation-wrap').hidden = false;
     for (const b of $('answers').children) b.disabled = true;
-    $('solution').disabled = true;
   }
   draw();
 }
@@ -73,7 +69,6 @@ function success() {
   // Revealing the explanation prevents immediate replay from counting as fresh recall.
   reveal(train.study, train.puzzle.id);
   save();
-  renderProgress();
   if (train.mode !== 'test') {
     const fresh = newlyEarned(before, badges(train.bank, train.study)),
       lvl = studyLevel(train.bank, train.study);
@@ -98,17 +93,22 @@ function success() {
       correct: train.wrong === 0 && !train.assisted,
       ms: Date.now() - train.startedAt,
     });
-  $('next').disabled = false;
-  $('next').classList.add('primary');
+  train.solvedIds.add(train.puzzle.id);
   $('explanation-wrap').hidden = false;
   for (const button of $('answers').children) button.disabled = true;
   feedback(
     clean
-      ? 'Đúng, tự giải ở lần thử đầu. Bài sẽ được nhắc lại từ ngày mai.'
-      : 'Đã giải. Bài này cần được thử lại ở một ngày khác không gợi ý để ghi nhận nhớ bài.',
+      ? 'Đúng, tự giải ở lần thử đầu. Thẻ này sẽ quay lại từ ngày mai để bạn nhớ lâu.'
+      : 'Đã giải. Hôm khác thử lại không gợi ý để ghi nhận tự giải nhé.',
     'success'
   );
+  const card = puzzleCard(train.puzzle, train.study.records[train.puzzle.id]);
+  $('won').hidden = false;
+  $('won-card').innerHTML = `<div class="flip">${card}</div>`;
+  $('won-title').textContent = clean ? 'Tự lật được một thẻ' : 'Bạn vừa lật một thẻ';
   draw();
+  $('next').focus({ preventScroll: true });
+  $('next').scrollIntoView({ block: 'nearest' });
 }
 
 /** @param {number} choice @param {HTMLButtonElement} button */
@@ -132,7 +132,7 @@ export function answer(choice, button) {
 export async function selectPoint(point) {
   if (!train.puzzle || train.busy || train.finished) return;
   if (train.viewStep >= 0) {
-    feedback('Đang xem lại chuỗi. Chọn “Trở lại thế hiện tại” để tiếp tục.');
+    feedback('Đang xem lại chuỗi. Bấm “Trở lại thế hiện tại” để tiếp tục.');
     return;
   }
   if (train.board[point]) {

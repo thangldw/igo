@@ -1,36 +1,35 @@
 // Presentational panels of the training page. They take data and callbacks as arguments
 // and touch only the container they are given, so they carry no shared page state.
 
-/** "Hôm nay" card: progress towards the daily goal, streak and the last 7 days. */
 /**
- * @typedef {{ items: unknown[], due: number, done: number, goal: number }} TodayPlan
  * @typedef {{ topic: string, clean: number, total: number, due: number, weak?: boolean }} TopicStat
  * @typedef {{ date: string, note: string, url?: string }} JournalGame
  */
 
-/** @param {HTMLElement} card @param {{ plan: TodayPlan, streak: number, dots: { on?: boolean, today?: boolean, day: string }[] }} data */
-export function renderToday(card, { plan, streak, dots }) {
-  const fresh = plan.items.length - plan.due;
-  const title = document.createElement('h2'),
-    line = document.createElement('p'),
+/** The last seven days as dots. @param {HTMLElement} box @param {number} streak @param {{ on?: boolean, today?: boolean, day: string }[]} dots */
+export function renderWeek(box, streak, dots) {
+  const line = document.createElement('p'),
     week = document.createElement('div');
-  title.textContent = `Hôm nay · ${Math.min(plan.done, plan.goal)}/${plan.goal} bài`;
-  line.textContent = plan.items.length
-    ? `${plan.due} bài cần ôn, ${fresh} bài mới. Chuỗi ${streak} ngày liên tiếp.`
-    : 'Đã hết bài trong kế hoạch. Chọn “Làm bài mới” hoặc “Ôn bài cần nhớ” để luyện thêm.';
+  line.textContent = streak
+    ? `Chuỗi ${streak} ngày liên tiếp.`
+    : 'Giải một thẻ để bắt đầu chuỗi ngày.';
   week.className = 'week-dots';
-  week.setAttribute('aria-label', '7 ngày gần nhất');
+  week.setAttribute('role', 'img');
+  week.setAttribute(
+    'aria-label',
+    `7 ngày gần nhất: ${dots.filter((d) => d.on).length} ngày có luyện`
+  );
   for (const d of dots) {
     const i = document.createElement('i');
     i.className = `${d.on ? 'on' : ''} ${d.today ? 'today' : ''}`;
     i.title = d.day;
     week.append(i);
   }
-  card.replaceChildren(title, line, week);
+  box.replaceChildren(line, week);
 }
 
 /**
- * Level bar and badge row appended to the "Hôm nay" card.
+ * Level bar and badge row.
  * @param {HTMLElement} card
  * @param {import('./achievements.js').Level} lvl
  * @param {import('./achievements.js').Badge[]} list
@@ -67,27 +66,7 @@ export function renderBadges(card, lvl, list) {
 }
 
 /**
- * "Bài của ngày" row on the Today card.
- * @param {HTMLElement} card @param {{ id: string, title?: string } | undefined} puzzle @param {boolean} done @param {() => void} onOpen
- */
-export function renderDaily(card, puzzle, done, onOpen) {
-  if (!puzzle) return;
-  const row = document.createElement('div');
-  row.className = `daily${done ? ' done' : ''}`;
-  const label = document.createElement('span');
-  label.textContent = done
-    ? `🧩 Bài của ngày ✓ ${puzzle.title ?? ''}`
-    : `🧩 Bài của ngày: ${puzzle.title ?? ''}`;
-  const go = document.createElement('button');
-  go.type = 'button';
-  go.textContent = done ? 'Làm lại' : 'Giải ngay';
-  go.addEventListener('click', onOpen);
-  row.append(label, go);
-  card.append(row);
-}
-
-/**
- * 12-week activity heatmap on the Today card.
+ * 12-week activity heatmap.
  * @param {HTMLElement} card @param {{ day: string, count: number, level: number }[][]} cols
  */
 export function renderHeatmap(card, cols) {
@@ -113,8 +92,7 @@ export function renderHeatmap(card, cols) {
 }
 
 /**
- * Short celebration toast for newly earned badges or a level-up. Confetti is skipped
- * when the reader prefers reduced motion.
+ * Short celebration toast for newly earned badges or a level-up.
  * @param {string} icon @param {string} text
  */
 export function celebrate(icon, text) {
@@ -126,15 +104,6 @@ export function celebrate(icon, text) {
   const t = document.createElement('b');
   t.textContent = text;
   toast.append(i, t);
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
-    for (let k = 0; k < 18; k++) {
-      const c = document.createElement('em');
-      c.style.setProperty('--x', `${Math.round(Math.random() * 240 - 120)}px`);
-      c.style.setProperty('--r', `${Math.round(Math.random() * 720 - 360)}deg`);
-      c.style.background = ['#965025', '#2f6f4f', '#e3b341', '#23291f', '#f4f1ea'][k % 5];
-      c.style.left = `${10 + Math.random() * 80}%`;
-      toast.append(c);
-    }
   document.body.append(toast);
   setTimeout(() => toast.remove(), 3200);
 }

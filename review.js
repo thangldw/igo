@@ -3,6 +3,10 @@ import { parseOgsGameId, fetchOgsSgf } from './ogs.js';
 import { group } from './engine.js';
 import { renderTerms } from './terms.js';
 import { validNotes } from './review-notes.js';
+import { GAME_KEY, REVIEW_GAME_KEY, recordSgf, replayRecord } from './game-record.js';
+import { levelName } from './opponents.js';
+import { positionSvg } from './stone-art.js';
+import { go, leave, note, show, startRouting } from './screens.js';
 import {
   coordinate,
   colorName,
@@ -71,37 +75,29 @@ function open(text, name, savedNotes = {}) {
   review.cursor = 0;
   review.trials = [];
   review.inspected = [];
-  $('game-title').textContent = `${review.game.black} · ${review.game.white}`;
+  $('game-title').textContent = `${review.game.black} và ${review.game.white}`;
   $('metadata').textContent =
-    `${review.game.size}×${review.game.size} · komi ${review.game.komi ?? 'không khai báo'} · luật ${review.game.rules} · kết quả ${review.game.result || 'chưa khai báo'} · ${review.game.nodeCount} nút`;
-  $('status').textContent =
-    `Đã mở ${name}. File không được gửi lên máy chủ. Nước đi được kiểm tra về đặt quân và bắt quân; bạn vẫn cần tự đánh giá cách đi.`;
+    `Bàn ${review.game.size}×${review.game.size}, komi ${review.game.komi ?? 'không khai báo'}, luật ${review.game.rules}, kết quả ${review.game.result || 'chưa khai báo'}.`;
+  $('status').textContent = `Đã mở ${name}. File không được gửi lên máy chủ.`;
+  $('start-status').textContent = '';
   render(true);
 }
+/** Opens a game and moves to the board. @param {string} text @param {string} name @param {Record<string, any>} [savedNotes] */
+function view(text, name, savedNotes) {
+  open(text, name, savedNotes);
+  go({ view: 'game' });
+}
+/** @param {string} text */
+const tell = (text) => {
+  $('start-status').textContent = text;
+};
 function render(loadNote = false) {
-  const ready = !!review.game;
-  for (const id of [
-    'first',
-    'prev',
-    'next',
-    'last',
-    'seek',
-    'pass',
-    'undo',
-    'reset',
-    'liberties',
-    'export',
-  ])
-    $(id).disabled = !ready;
-  for (const id of ['candidates', 'refutation', 'conclusion']) $(id).disabled = !ready;
-  $('note-form').querySelector('button').disabled = !ready;
-  $('review-surface').hidden = !ready;
-  if (!ready) return;
+  if (!review.game) return;
   const state = current(),
     size = review.game.size;
   $('board').replaceChildren();
-  $('board').style.setProperty('--size', size);
-  $('board').style.gridTemplateColumns = `repeat(${size},1fr)`;
+  $('board').style.setProperty('--n', String(size));
+  $('board').dataset.size = String(size);
   for (let i = 0; i < size * size; i++) {
     const button = createPoint(i, size);
     button.setAttribute(
@@ -125,10 +121,9 @@ function render(loadNote = false) {
     };
     $('board').append(button);
   }
-  $('position').textContent =
-    `Ván gốc: nước ${base().count} · vị trí ${review.cursor}/${review.frames.length - 1}`;
+  $('position').textContent = `Nước ${base().count} trên ${review.frames.at(-1).count}`;
   $('turn').textContent =
-    `${state.next === 1 ? '● Đen' : '○ Trắng'} đi${review.trials.length ? ' · đang thử cách đi khác' : ''}`;
+    `${state.next === 1 ? 'Đen' : 'Trắng'} đi${review.trials.length ? ', đang thử nước khác' : ''}`;
   $('seek').max = review.frames.length - 1;
   $('seek').value = review.cursor;
   $('first').disabled = $('prev').disabled = review.cursor === 0 || review.trials.length > 0;
@@ -137,9 +132,10 @@ function render(loadNote = false) {
   $('seek').disabled = review.trials.length > 0;
   $('undo').disabled = $('reset').disabled = !review.trials.length;
   $('trial-status').textContent = review.trials.length
-    ? `Biến tự thử: ${review.trials.map((s) => `${s.next === 2 ? 'Đen' : 'Trắng'} ${pointName(s.last)}`).join(' → ')}. Đây là chuỗi bạn tự thử, chưa biết có thắng trước mọi cách đáp không.`
-    : 'Nhấn bàn để thử một biến. Điều hướng ván gốc không thay đổi file.';
-  $('comment').textContent = base().comment || 'Không có lời bình.';
+    ? `Bạn đang thử: ${review.trials.map((s) => `${s.next === 2 ? 'Đen' : 'Trắng'} ${pointName(s.last)}`).join(' → ')}. Chưa chắc chuỗi này thắng được mọi cách đáp.`
+    : 'Chạm vào bàn để đi thử một nước. Ván gốc không bị thay đổi.';
+  $('comment').textContent = base().comment || '';
+  $('comment-wrap').hidden = !base().comment;
   $('branches').replaceChildren();
   /** @type {any[]} */
   const children = base().node.children;
@@ -149,6 +145,8 @@ function render(loadNote = false) {
       const color = child.props.B ? 'Đen' : child.props.W ? 'Trắng' : '';
       const val = (child.props.B || child.props.W)?.[0];
       b.textContent = `Cách tiếp ${i + 1}${val !== undefined ? `: ${color} ${pointName(val === '' || val === 'tt' ? -1 : (val.charCodeAt(1) - 97) * size + val.charCodeAt(0) - 97)}` : ''}`;
+      b.type = 'button';
+      b.className = 'btn2';
       b.disabled = review.trials.length > 0;
       b.onclick = () => {
         rememberDraft();
@@ -219,38 +217,63 @@ $('liberties').onchange = () => {
 $('ogs-form').onsubmit = async (/** @type {Event} */ event) => {
   event.preventDefault();
   const id = parseOgsGameId($('ogs-url').value);
-  if (!id) {
-    $('status').textContent = 'Dùng link dạng https://online-go.com/game/12345 hoặc chỉ số ván.';
-    return;
-  }
-  $('status').textContent = 'Đang tải ván từ OGS…';
+  if (!id) return tell('Dùng link dạng https://online-go.com/game/12345 hoặc chỉ số ván.');
+  tell('Đang tải ván từ OGS…');
   try {
-    open(await fetchOgsSgf(id), `OGS ${id}`);
+    view(await fetchOgsSgf(id), `OGS ${id}`);
   } catch (e) {
-    $('status').textContent =
-      `Không nhập được từ OGS: ${e.message === 'Failed to fetch' ? 'không kết nối được (mạng hoặc OGS chặn).' : e.message} Bạn có thể tải SGF trên OGS rồi chọn file. Ván đang mở được giữ nguyên.`;
+    tell(
+      `Không nhập được từ OGS: ${e.message === 'Failed to fetch' ? 'không kết nối được (mạng hoặc OGS chặn).' : e.message} Bạn có thể tải SGF trên OGS rồi chọn file.`
+    );
   }
 };
-$('sample').onclick = () => {
-  try {
-    open(sample, 'Ván minh họa tự tạo');
-  } catch (e) {
-    $('status').textContent = e.message;
-  }
-};
-$('file').onchange = async () => {
-  const file = $('file').files[0];
+$('sample').onclick = () => view(sample, 'Ván minh họa tự tạo');
+/** @param {File | undefined} file */
+async function openFile(file) {
   if (!file) return;
-  if (file.size > 1000000) {
-    $('status').textContent = 'File vượt 1 MB; ván đang mở được giữ nguyên.';
-    return;
-  }
+  if (file.size > 1000000) return tell('File vượt 1 MB nên chưa mở được.');
   try {
-    open(await file.text(), file.name);
+    view(await file.text(), file.name);
   } catch (e) {
-    $('status').textContent = `Không mở được: ${e.message} Ván đang mở được giữ nguyên.`;
+    tell(`Không mở được: ${e.message}`);
   }
+}
+$('file').onchange = () => {
+  const file = $('file').files[0];
+  openFile(file);
+  $('file').value = '';
 };
+$('drop').addEventListener('dragover', (/** @type {DragEvent} */ event) => event.preventDefault());
+$('drop').addEventListener('drop', (/** @type {DragEvent} */ event) => {
+  event.preventDefault();
+  openFile(event.dataTransfer.files[0]);
+});
+
+/** @param {'try' | 'notes'} name */
+function showPane(name) {
+  for (const id of ['try', 'notes']) {
+    $(`pane-${id}`).hidden = id !== name;
+    $(`tab-${id}`).setAttribute('aria-selected', String(id === name));
+    $(`tab-${id}`).tabIndex = id === name ? 0 : -1;
+  }
+}
+for (const [name, other] of /** @type {['try' | 'notes', 'try' | 'notes'][]} */ ([
+  ['try', 'notes'],
+  ['notes', 'try'],
+])) {
+  $(`tab-${name}`).onclick = () => showPane(name);
+  $(`tab-${name}`).onkeydown = (/** @type {KeyboardEvent} */ event) => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    showPane(other);
+    $(`tab-${other}`).focus();
+  };
+}
+document.addEventListener('click', (event) => {
+  if (/** @type {HTMLElement} */ (event.target).closest('[data-leave]')) {
+    rememberDraft();
+    leave();
+  }
+});
 $('note-form').onsubmit = (/** @type {Event} */ e) => {
   e.preventDefault();
   if (!review.game) return;
@@ -305,45 +328,116 @@ $('export').onclick = () => {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
-render();
-try {
-  const raw = localStorage.getItem(KEY);
-  if (raw) {
-    const saved = JSON.parse(raw);
-    if (
-      saved.version !== 1 ||
-      typeof saved.source !== 'string' ||
-      typeof saved.filename !== 'string' ||
-      !validNotes(saved.notes)
-    )
-      throw Error('Bản lưu không tương thích.');
-    open(saved.source, saved.filename, saved.notes);
-    if (
-      Array.isArray(saved.choices) &&
-      Number.isInteger(saved.cursor) &&
-      saved.cursor >= 0 &&
-      saved.cursor <= saved.choices.length
-    ) {
-      const recovered = replaySgf(review.game, saved.choices);
-      review.choices = saved.choices;
-      review.frames = recovered;
-      review.cursor = saved.cursor;
-      render(true);
-    }
-    $('status').textContent = 'Đã khôi phục ván và ghi chú đã lưu trên trình duyệt này.';
+/** @param {string} key */
+function stored(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
   }
-} catch {
-  review.writable = false;
-  $('status').textContent =
-    'Không đọc được bản lưu cũ; chưa ghi đè. Có thể mở SGF và tải ghi chú cho phiên mới.';
 }
 
-if (new URLSearchParams(location.search).get('game') === 'latest') {
+/** The last game against the computer, straight from the autosave. */
+function latestGame() {
   try {
-    const sgf = localStorage.getItem('igo-game-review-v1');
-    if (sgf) open(sgf, 'Ván vừa chơi với máy');
-    else $('status').textContent = 'Chưa có ván được chuyển. Hãy mở file SGF.';
-  } catch (e) {
-    $('status').textContent = e.message;
+    const record = JSON.parse(stored(GAME_KEY));
+    if (record.moves.length)
+      return { sgf: recordSgf(record), record, board: replayRecord(record).board };
+  } catch {
+    // no saved game, or one that cannot be replayed
   }
+  const sgf = stored(REVIEW_GAME_KEY);
+  return sgf ? { sgf } : null;
 }
+
+/** The annotated game kept in this browser. Throws when the save cannot be read. */
+function savedReview() {
+  const raw = stored(KEY);
+  if (!raw) return null;
+  const saved = JSON.parse(raw);
+  if (
+    saved.version !== 1 ||
+    typeof saved.source !== 'string' ||
+    typeof saved.filename !== 'string' ||
+    !validNotes(saved.notes)
+  )
+    throw Error('Bản lưu không tương thích.');
+  return saved;
+}
+
+/** Opens the annotated game where the reader left it. @param {any} saved */
+function openSaved(saved) {
+  open(saved.source, saved.filename, saved.notes);
+  if (
+    Array.isArray(saved.choices) &&
+    Number.isInteger(saved.cursor) &&
+    saved.cursor >= 0 &&
+    saved.cursor <= saved.choices.length
+  ) {
+    const recovered = replaySgf(review.game, saved.choices);
+    review.choices = saved.choices;
+    review.frames = recovered;
+    review.cursor = saved.cursor;
+    render(true);
+  }
+  $('status').textContent = 'Đã khôi phục ván và ghi chú đã lưu trên trình duyệt này.';
+}
+
+function showStart() {
+  const latest = latestGame();
+  $('open-latest').hidden = !latest;
+  if (latest) {
+    $('latest-art').innerHTML = latest.board
+      ? positionSvg({
+          size: latest.record.size,
+          setup: latest.board
+            .map((/** @type {number} */ c, /** @type {number} */ p) => [p, c])
+            .filter((/** @type {number[]} */ s) => s[1]),
+        })
+      : '';
+    $('latest-text').textContent = latest.record
+      ? `${levelName(latest.record.difficulty)}, bàn ${latest.record.size}×${latest.record.size}, ${latest.record.moves.length} nước.`
+      : 'Ván bạn vừa chơi xong.';
+    $('open-latest').onclick = () => view(latest.sgf, 'Ván gần nhất với máy');
+  }
+  try {
+    const saved = savedReview();
+    $('open-saved').hidden = !saved;
+    if (saved) {
+      $('saved-text').textContent =
+        `${saved.filename}, ${Object.keys(saved.notes).length} ghi chú.`;
+      $('open-saved').onclick = () => {
+        openSaved(saved);
+        go({ view: 'game' });
+      };
+    }
+  } catch {
+    review.writable = false;
+    $('open-saved').hidden = true;
+    tell('Không đọc được ghi chú cũ nên chưa ghi đè. Bạn vẫn mở ván và tải ghi chú mới được.');
+  }
+  document.title = 'Xem lại ván | Igo';
+  show('start');
+}
+
+startRouting((params) => {
+  if (params.get('game') === 'latest') {
+    // Sent here from a finished game: straight to the board, with the start screen behind it.
+    try {
+      const sgf = stored(REVIEW_GAME_KEY);
+      if (sgf) {
+        open(sgf, 'Ván vừa chơi với máy');
+        return go({ view: 'game' }, { replace: true });
+      }
+    } catch (e) {
+      tell(e.message);
+    }
+    return showStart();
+  }
+  if (params.get('view') === 'game' && review.game) {
+    document.title = `${$('game-title').textContent} | Igo`;
+    return show('game');
+  }
+  if (params.size) note({}); // reloaded on the board: the game has to be picked again
+  showStart();
+});

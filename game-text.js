@@ -56,3 +56,10 @@ export function analysisSummary(findings, name) {
     )
     .join('\n');
 }
+
+/** Whose turn it is. @param {{ ended: boolean, busy: boolean }} state */
+export const turnText = ({ ended, busy }) =>
+  ended ? 'Ván đã kết thúc' : busy ? 'Máy đang đi…' : 'Lượt của bạn';
+
+/** Stones captured by Black and by White. @param {number[]} captures */
+export const capturedText = (captures) => `Bắt được: bạn ${captures[0]}, máy ${captures[1]}`;

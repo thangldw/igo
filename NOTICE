@@ -5,4 +5,5 @@ Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this project except in compliance with the License.
 A copy of the License is in the LICENSE file.
 
-The bundled font (Be Vietnam Pro) is licensed under the SIL Open Font License; see fonts/OFL.txt.
+The bundled fonts are licensed under the SIL Open Font License:
+Be Vietnam Pro (see fonts/OFL.txt) and Itim (see fonts/OFL-Itim.txt).

@@ -48,7 +48,8 @@ test('the build generates a service worker that precaches every shipped file', (
     assert.ok(core.includes(`./${f}`), `${f} missing from generated CORE`);
     assert.ok(existsSync(new URL(`../public/${f}`, import.meta.url)), `${f} not built`);
   }
-  assert.ok(core.includes('./fonts/BeVietnamPro-Regular.ttf'));
+  for (const font of ['BeVietnamPro-Regular', 'Itim-Regular'])
+    assert.ok(core.includes(`./fonts/${font}.ttf`), font);
   const version = built.match(/igo-([0-9a-f]{12})/)[1];
   for (const page of pages) {
     const html = readFileSync(new URL(`../public/${page}`, import.meta.url), 'utf8');

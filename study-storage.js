@@ -9,12 +9,12 @@ import { restoreStudy } from './study-state.js';
  * but is from an incompatible version, in which case it must not be overwritten.
  * @param {string} key @param {Iterable<string>} validIds @param {StorageLike} [storage]
  */
-export function loadStudy(key, validIds, storage = localStorage) {
+export function loadStudy(key, validIds, storage) {
   let stored = null,
     available = true,
     writable = true;
   try {
-    stored = storage.getItem(key);
+    stored = (storage ?? localStorage).getItem(key); // even naming localStorage can throw
   } catch {
     available = false; // storage blocked: run in memory
   }
@@ -39,9 +39,9 @@ export function loadStudy(key, validIds, storage = localStorage) {
  * Writes the study state. Returns false when storage rejects the write.
  * @param {string} key @param {unknown} study @param {StorageLike} [storage]
  */
-export function saveStudy(key, study, storage = localStorage) {
+export function saveStudy(key, study, storage) {
   try {
-    storage.setItem(key, JSON.stringify(study));
+    (storage ?? localStorage).setItem(key, JSON.stringify(study));
     return true;
   } catch {
     return false; // storage blocked or full

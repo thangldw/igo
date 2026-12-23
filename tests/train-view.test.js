@@ -5,9 +5,7 @@ import {
   storageStatusText,
   testResultText,
   STAGE_LABELS,
-  modeHelpText,
   emptyQueueTitle,
-  chapterLabel,
   tipText,
   turnStatusText,
   depthStatusText,
@@ -37,10 +35,10 @@ test('storageStatusText covers writable, unavailable and incompatible storage', 
 test('testResultText summarises score, advice and average time', () => {
   const pass = Array.from({ length: 10 }, (_, i) => ({ correct: i < 9, ms: 4000 }));
   const text = testResultText(pass, 10);
-  assert.match(text, /9\/10 bài đúng/);
-  assert.match(text, /chuyển chặng/);
+  assert.match(text, /Đúng 9\/10 bài/);
+  assert.match(text, /bộ thẻ tiếp theo/);
   assert.match(text, /4 giây\/bài/);
-  assert.match(testResultText([{ correct: false, ms: 0 }], 10), /Ưu tiên ôn/);
+  assert.match(testResultText([{ correct: false, ms: 0 }], 10), /ôn các bài sai/);
   assert.match(testResultText([], 10), /0 giây\/bài/);
 });
 
@@ -48,21 +46,8 @@ test('every curriculum stage has a display label', () => {
   for (const s of stages) assert.ok(STAGE_LABELS[s.id], s.id);
 });
 
-test('mode help and empty-queue titles differ per mode', () => {
-  const modes = ['today', 'practice', 'review', 'test'];
-  assert.equal(new Set(modes.map(modeHelpText)).size, 4);
+test('empty-queue titles differ per mode', () => {
   assert.equal(new Set(['review', 'today', 'practice'].map(emptyQueueTitle)).size, 3);
-});
-
-test('chapterLabel tags mode, position and rotated views', () => {
-  assert.equal(
-    chapterLabel({ stageName: 'Nhập môn', mode: 'practice', index: 2, total: 20 }),
-    'NHẬP MÔN · BÀI TẬP 3/20'
-  );
-  assert.equal(
-    chapterLabel({ stageName: 'x', mode: 'test', index: 0, total: 10, rotated: true }),
-    'X · KIỂM TRA 1/10 · GÓC NHÌN KHÁC'
-  );
 });
 
 test('tipText distinguishes quiz, capture and eye reading puzzles', () => {
@@ -93,7 +78,7 @@ test('turnStatusText prioritises replay, then result, then busy, then whose move
     '× Bài chưa đúng'
   );
   assert.match(turnStatusText({ ...base, busy: true }), /Đang kiểm tra/);
-  assert.equal(turnStatusText(base), '● Đen đi');
+  assert.equal(turnStatusText(base), 'Đen đi');
   assert.match(turnStatusText({ ...base, reading: false }), /Chọn câu trả lời/);
 });
 
@@ -116,15 +101,15 @@ test('depthStatusText and attemptStatusText', () => {
   );
   assert.equal(
     attemptStatusText({ wrong: 0, assisted: false, mode: 'practice' }),
-    'Chưa dùng gợi ý'
+    'Chưa dùng gợi ý.'
   );
   assert.equal(
     attemptStatusText({ wrong: 2, assisted: true, mode: 'practice' }),
-    '2 lần sai · Đã dùng gợi ý'
+    '2 lần sai. Đã dùng gợi ý.'
   );
   assert.equal(
     attemptStatusText({ wrong: 0, assisted: false, mode: 'test' }),
-    'Kiểm tra không gợi ý'
+    'Kiểm tra không gợi ý.'
   );
 });
 

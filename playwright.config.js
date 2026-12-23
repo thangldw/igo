@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: 'e2e',
+  fullyParallel: true,
   webServer: {
     // Test the deployable artifact (versioned URLs, generated service worker), not the sources.
     command: 'node scripts/build.mjs && python3 -m http.server 4173 --directory public',
