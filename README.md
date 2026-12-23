@@ -74,4 +74,4 @@ Rules and topic structure follow the British Go Association's [introduction](htt
 
 ## License
 
-Code is released under the [Apache License 2.0](LICENSE). The bundled fonts are under the SIL Open Font License: Be Vietnam Pro ([fonts/OFL.txt](fonts/OFL.txt)) and Itim ([fonts/OFL-Itim.txt](fonts/OFL-Itim.txt)). The KataGo network has its own license; see [models/NOTICE.md](models/NOTICE.md). See [NOTICE](NOTICE).
+Code is released under the [Apache License 2.0](LICENSE). The interface uses the device's own fonts; none are bundled. The KataGo network has its own license; see [models/NOTICE.md](models/NOTICE.md). See [NOTICE](NOTICE).

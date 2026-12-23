@@ -35,7 +35,7 @@
 }
 .way b {
   display: block;
-  font: 400 23px/1.2 var(--title);
+  font: 700 23px/1.2 var(--title);
 }
 .way small {
   display: block;
@@ -51,7 +51,7 @@
   border-radius: 14px;
   background: #fff;
   color: var(--card-ink);
-  font: 400 30px/1 var(--title);
+  font: 700 30px/1 var(--title);
 }
 .main-way {
   grid-column: 1 / -1;

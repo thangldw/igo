@@ -555,8 +555,6 @@ test.describe('service worker', () => {
       '/train.js',
       '/reading-bank.json',
       '/lesson-screen.js',
-      '/fonts/BeVietnamPro-Regular.ttf',
-      '/fonts/Itim-Regular.ttf',
     ])
       expect(cached.keys, file).toContain(file);
     await context.setOffline(true);

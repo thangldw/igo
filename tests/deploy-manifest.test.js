@@ -48,8 +48,6 @@ test('the build generates a service worker that precaches every shipped file', (
     assert.ok(core.includes(`./${f}`), `${f} missing from generated CORE`);
     assert.ok(existsSync(new URL(`../public/${f}`, import.meta.url)), `${f} not built`);
   }
-  for (const font of ['BeVietnamPro-Regular', 'Itim-Regular'])
-    assert.ok(core.includes(`./fonts/${font}.ttf`), font);
   const version = built.match(/igo-([0-9a-f]{12})/)[1];
   for (const page of pages) {
     const html = readFileSync(new URL(`../public/${page}`, import.meta.url), 'utf8');
@@ -69,4 +67,13 @@ test('the build generates a service worker that precaches every shipped file', (
     'source HTML has no manual local ?v='
   );
   assert.match(sw, /const CORE = \[\];/, 'source sw.js must keep the placeholder');
+});
+
+test('pages use the fonts of the device and download none', () => {
+  for (const f of ['style.css', 'train.css', 'review.css', ...pages])
+    assert.doesNotMatch(
+      readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'),
+      /@font-face|\.(ttf|woff2?)/,
+      f
+    );
 });

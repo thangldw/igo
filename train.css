@@ -59,7 +59,7 @@
 }
 .stage-card b {
   display: block;
-  font: 400 22px/1.2 var(--title);
+  font: 700 22px/1.2 var(--title);
 }
 .stage-card small {
   display: block;
@@ -80,7 +80,7 @@
   box-shadow:
     5px 4px 0 #9a8df0,
     10px 8px 0 #7a6bd6;
-  font: 400 34px/1 var(--title);
+  font: 700 34px/1 var(--title);
 }
 progress {
   display: block;
@@ -155,7 +155,7 @@ progress::-moz-progress-bar {
   margin-top: 10px;
 }
 .level-head {
-  font: 400 22px/1.2 var(--title);
+  font: 700 22px/1.2 var(--title);
 }
 .level-bar {
   height: 12px;
