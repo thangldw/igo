@@ -10,6 +10,7 @@ The interface and lesson content are in Vietnamese.
 
 - **18 lessons in three tracks** (beginner, intermediate, advanced): placing stones, liberties, captures, saving stones, territory, connecting and cutting, double atari, two eyes, ko, snapback, seki and endgame. Reading lessons answer with the recorded variations; they check only the variations provided and are not a solver.
 - **Card-style screens:** one task per screen, a board with large touch targets, a short prompt from a stone character, and the browser's Back button working throughout.
+- **Kuro, the guide:** its plant grows with every completed lesson deck (bud, flower, fruit), and the stones on lesson boards act out liberties, connection, two eyes and ko.
 - **Training (`train.html`), 210 extra problems** in seven stages labelled from 30 kyu to a 3-dan study goal: 89 reading problems (captures, destroying eye space, making two real eyes) proven by a minimax reader with positional superko, plus 121 questions on rules, shape, life and death, direction, attack, ko and endgame. Stage labels are study goals and are not calibrated to any rating.
 - **Daily study:** a Today plan (due reviews first, then new problems, 5 per day by default), spaced review at 1/3/7/14/30 days, problem of the day, a 12-week activity grid, streaks, XP levels and 11 badges, three-step hints, refutation replay and random board symmetries on repeats.
 - **Play the computer** on 9×9, 13×13 or 19×19 with seven levels: three rule-based, two Monte Carlo, and two that use a small KataGo network (`kata1-b6c96`, a 5 MB download on first use) in a Web Worker, either playing the network's policy directly or searching with it. Handicap 2–9, adjustable komi, a pacing clock, autosave, area scoring (or Japanese territory counting) with dead-stone suggestions, and SGF export. A rank estimate is built from confirmed games; the bot ratings behind it are nominal and not calibrated against any server.
@@ -41,14 +42,14 @@ npm run build       # assemble public/ from deploy-files.json
 
 ### Code layout
 
-| Area              | Files                                                                                                                                                                               |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Lessons and play  | `app.js`, `play-state.js`, `board-draw.js`, `learn.js`, `lesson-screen.js`, `lesson-notes.js`, `lesson-storage.js`, `game-setup.js`, `game-flow.js`, `game-text.js`, `opponents.js` |
-| Shared interface  | `screens.js`, `cards.js`, `stone-art.js`, `board-view.js`, `footer.js`, `support.js`, `metrics.js`                                                                                  |
-| Training          | `train.js`, `train-state.js`, `train-board.js`, `train-session.js`, `train-play.js`, `train-view.js`, `train-panels.js`, `train-forms.js`, `study-storage.js`, `achievements.js`    |
-| Rules and engines | `engine.js`, `search-engine.js`, `search-worker.js`, `mcts.js`, `katago-net.js`, `katago-bot.js`, `reading.js`, `reading-worker.js`, `area-score.js`, `dead-stones.js`              |
-| Content           | `lessons.js`, `curriculum.js`, `curriculum-questions.js`, `reading-bank.json`, `terms.js`                                                                                           |
-| Review            | `review.js`, `sgf.js`, `review-notes.js`, `ogs.js`                                                                                                                                  |
+| Area              | Files                                                                                                                                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Lessons and play  | `app.js`, `play-state.js`, `board-draw.js`, `learn.js`, `lesson-screen.js`, `lesson-notes.js`, `acting.js`, `lesson-storage.js`, `game-setup.js`, `game-flow.js`, `game-text.js`, `opponents.js` |
+| Shared interface  | `screens.js`, `cards.js`, `stone-art.js`, `growth.js`, `board-view.js`, `footer.js`, `support.js`, `metrics.js`                                                                                  |
+| Training          | `train.js`, `train-state.js`, `train-board.js`, `train-session.js`, `train-play.js`, `train-view.js`, `train-panels.js`, `train-forms.js`, `study-storage.js`, `achievements.js`                 |
+| Rules and engines | `engine.js`, `search-engine.js`, `search-worker.js`, `mcts.js`, `katago-net.js`, `katago-bot.js`, `reading.js`, `reading-worker.js`, `area-score.js`, `dead-stones.js`                           |
+| Content           | `lessons.js`, `curriculum.js`, `curriculum-questions.js`, `reading-bank.json`, `terms.js`                                                                                                        |
+| Review            | `review.js`, `sgf.js`, `review-notes.js`, `ogs.js`                                                                                                                                               |
 
 ## Deployment
 

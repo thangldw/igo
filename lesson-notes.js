@@ -21,7 +21,7 @@ export const lessonNotes = {
     rule: 'Hết khí thì bị bắt.',
   },
   'beginner-3': {
-    say: 'Hai quân trắng nối nhau nên dùng chung khí. Tìm khí cuối cùng để bắt cả hai.',
+    say: 'Hai quân trắng nắm tay nhau nên dùng chung khí. Tìm khí cuối cùng để bắt cả hai.',
     praise: 'Bắt cả nhóm!',
     rule: 'Quân nối nhau thì dùng chung khí.',
   },
@@ -37,6 +37,7 @@ export const lessonNotes = {
   },
   'intermediate-0': {
     say: 'Hai quân đen còn hở một điểm ở giữa. Đặt quân vào đó để nối chúng thành một nhóm.',
+    praise: 'Nắm tay nhau rồi, giờ là một nhóm!',
     rule: 'Nối để dùng chung khí.',
   },
   'intermediate-1': {
@@ -49,6 +50,7 @@ export const lessonNotes = {
   },
   'intermediate-3': {
     say: 'Đen có ba điểm trống ở góc trên trái. Đặt quân để chia chỗ đó thành hai mắt riêng.',
+    praise: 'Đủ hai mắt, cả nhóm ngủ ngon!',
     rule: 'Hai mắt riêng thì không bị bắt.',
   },
   'intermediate-4': {
@@ -57,6 +59,7 @@ export const lessonNotes = {
   },
   'intermediate-5': {
     say: 'Đen vừa bắt một quân bằng nước C3. Trắng muốn bắt lại ngay ở C4, đưa bàn cờ về đúng thế cũ; có được không?',
+    praise: 'Đúng, Trắng chưa được giành lại ngay!',
     rule: 'Không được lặp lại thế bàn cũ.',
   },
   'advanced-0': {

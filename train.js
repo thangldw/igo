@@ -15,6 +15,12 @@ import {
 import { draw } from './train-board.js';
 import { getHint, markAssisted, play } from './train-play.js';
 import { go, leave, startRouting } from './screens.js';
+import { lessons } from './lessons.js';
+import { loadProgress } from './lesson-storage.js';
+import { growthStage } from './growth.js';
+import { setGrowth } from './stone-art.js';
+
+setGrowth(growthStage(loadProgress(lessons), lessons));
 
 $('live-position').onclick = () => {
   train.trace = train.trace.filter((t) => !t.refute);

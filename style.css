@@ -891,7 +891,7 @@ input:is([type='checkbox'], [type='radio']) {
 .liberty,
 .liberty-mark {
   z-index: 2;
-  width: 34%;
+  width: 42%;
   height: 34%;
   border-radius: 50%;
   background: #2456b8;
@@ -1401,5 +1401,43 @@ legend {
   }
   to {
     transform: rotate(9deg);
+  }
+}
+
+/* Stones acting out an idea on the lesson boards */
+.hands {
+  position: absolute;
+  z-index: 2;
+  width: 42%;
+  overflow: visible;
+  pointer-events: none;
+}
+.hands.right {
+  top: 50%;
+  left: 100%;
+  transform: translate(-50%, -50%);
+}
+.hands.down {
+  top: 100%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .breathing {
+    animation: breathe 3.6s ease-in-out infinite;
+  }
+  .snore {
+    animation: snore 2.4s ease-in-out infinite;
+  }
+}
+@keyframes breathe {
+  50% {
+    transform: scale(1.07);
+  }
+}
+@keyframes snore {
+  50% {
+    transform: translate(3px, -4px);
+    opacity: 0.4;
   }
 }

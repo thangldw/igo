@@ -3,7 +3,8 @@ import { empty, group, move } from './engine.js';
 import { colorName, coordinate, createPoint, appendEdgeLabels } from './board-view.js';
 import { lessonNotes, openingLine } from './lesson-notes.js';
 import { renderTerms } from './terms.js';
-import { stoneSvg, kuroSvg } from './stone-art.js';
+import { ACTS, hands, moodOf } from './acting.js';
+import { handsSvg, stoneSvg, kuroSvg } from './stone-art.js';
 
 const N = 5;
 const CENTRE = 12;
@@ -21,7 +22,9 @@ export function openLesson(root, lesson, options) {
     beginner = lesson.level === 'beginner',
     counting = lesson.kind === 'count',
     hasBoard = !(lesson.kind === 'quiz' && !lesson.setup.length),
-    notes = lessonNotes[lesson.id];
+    notes = lessonNotes[lesson.id],
+    act = ACTS[lesson.id],
+    faces = beginner || Boolean(act);
   /** @type {number[]} */
   let board = [];
   /** @type {string[]} */
@@ -75,19 +78,19 @@ export function openLesson(root, lesson, options) {
     const focused = [...box.children].indexOf(document.activeElement);
     box.replaceChildren(
       ...board.map((color, i) => {
-        const chain = color ? group(board, i, N) : null,
-          counted = found.indexOf(i);
+        const counted = found.indexOf(i);
         const button = createPoint(i, N);
-        const mood = !beginner
-          ? 'plain'
-          : solved && color === 1
-            ? 'cheer'
-            : chain?.liberties.length === 1
-              ? 'worry'
-              : 'happy';
+        const mood = faces && color ? moodOf(board, i, N, { act, solved }) : 'plain';
+        const cls =
+          `${i === last ? 'placed' : ''} ${counting && !solved ? 'breathing' : ''}`.trim();
         button.innerHTML =
           (color
-            ? stoneSvg(color, mood, i === last ? 'placed' : '')
+            ? stoneSvg(color, mood, cls) +
+              (faces
+                ? hands(board, i, N)
+                    .map((way) => handsSvg(color, way))
+                    .join('')
+                : '')
             : '<span class="ghost"></span>') +
           (counted >= 0
             ? `<span class="count">${counted + 1}</span>`
@@ -132,7 +135,7 @@ export function openLesson(root, lesson, options) {
     shown = [];
     options.onSolved();
     draw();
-    talk(notes.praise || 'Chính xác!', 'cheer');
+    talk(notes.praise || 'Chính xác!', act === 'eyes' ? 'sleep' : 'cheer');
     root.querySelectorAll('.chain li')[at].classList.add('done');
     $('answers').replaceChildren();
     $('hint').hidden = true;
