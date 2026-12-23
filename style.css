@@ -1,28 +1,5 @@
 /* Igo "Thẻ bài": colours, type, cards, boards and the learn/play screens. Page extras are in
    train.css and review.css. The page CSP forbids inline styles, so colours are classes. */
-@font-face {
-  font-family: 'Itim';
-  font-display: swap;
-  src: url('./fonts/Itim-Regular.ttf') format('truetype');
-}
-@font-face {
-  font-family: 'Be Vietnam Pro';
-  font-weight: 400;
-  font-display: swap;
-  src: url('./fonts/BeVietnamPro-Regular.ttf') format('truetype');
-}
-@font-face {
-  font-family: 'Be Vietnam Pro';
-  font-weight: 600;
-  font-display: swap;
-  src: url('./fonts/BeVietnamPro-SemiBold.ttf') format('truetype');
-}
-@font-face {
-  font-family: 'Be Vietnam Pro';
-  font-weight: 700;
-  font-display: swap;
-  src: url('./fonts/BeVietnamPro-Bold.ttf') format('truetype');
-}
 :root {
   --igo-page: #e6f4fb;
   --igo-panel: #cbe6f5;
@@ -43,8 +20,9 @@
   --wood: #f0bf66;
   --wood-line: #8a5a1c;
   --wood-edge: #c98e35;
-  --title: 'Itim', 'Be Vietnam Pro', sans-serif;
-  --font-body: 'Be Vietnam Pro', system-ui, sans-serif;
+  --title: var(--font-body);
+  --font-body:
+    ui-rounded, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif;
   --nav: 0px;
 }
 * {
@@ -97,7 +75,7 @@ h1,
 h2,
 h3 {
   font-family: var(--title);
-  font-weight: 400;
+  font-weight: 700;
   line-height: 1.15;
   text-wrap: balance;
 }
@@ -161,7 +139,7 @@ main {
   padding: 12px 24px;
 }
 .logo {
-  font: 400 34px/1 var(--title);
+  font: 700 34px/1 var(--title);
   text-decoration: none;
   min-height: 44px;
   display: inline-flex;
@@ -396,7 +374,7 @@ input:is([type='checkbox'], [type='radio']) {
   background: var(--c, #efecff);
 }
 .cd b {
-  font: 400 19px/1.2 var(--title);
+  font: 700 19px/1.2 var(--title);
   overflow-wrap: anywhere;
 }
 .cd small {
@@ -419,7 +397,7 @@ input:is([type='checkbox'], [type='radio']) {
 }
 .back .f {
   background: repeating-linear-gradient(45deg, #6455c6 0 10px, #5b4cbc 10px 20px);
-  font: 400 44px/1 var(--title);
+  font: 700 44px/1 var(--title);
 }
 .back.next {
   background: var(--pink);
@@ -891,7 +869,7 @@ input:is([type='checkbox'], [type='radio']) {
 .liberty,
 .liberty-mark {
   z-index: 2;
-  width: 34%;
+  width: 42%;
   height: 34%;
   border-radius: 50%;
   background: #2456b8;
@@ -977,7 +955,7 @@ fieldset {
 legend {
   padding: 0;
   margin-bottom: 8px;
-  font: 400 22px/1.2 var(--title);
+  font: 700 22px/1.2 var(--title);
 }
 .opponents .deck {
   grid-template-columns: repeat(7, 1fr);
@@ -1096,7 +1074,7 @@ legend {
   color: var(--note);
 }
 .score {
-  font: 400 22px/1.25 var(--title);
+  font: 700 22px/1.25 var(--title);
 }
 .result {
   max-width: 420px;
@@ -1401,5 +1379,43 @@ legend {
   }
   to {
     transform: rotate(9deg);
+  }
+}
+
+/* Stones acting out an idea on the lesson boards */
+.hands {
+  position: absolute;
+  z-index: 2;
+  width: 42%;
+  overflow: visible;
+  pointer-events: none;
+}
+.hands.right {
+  top: 50%;
+  left: 100%;
+  transform: translate(-50%, -50%);
+}
+.hands.down {
+  top: 100%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .breathing {
+    animation: breathe 3.6s ease-in-out infinite;
+  }
+  .snore {
+    animation: snore 2.4s ease-in-out infinite;
+  }
+}
+@keyframes breathe {
+  50% {
+    transform: scale(1.07);
+  }
+}
+@keyframes snore {
+  50% {
+    transform: translate(3px, -4px);
+    opacity: 0.4;
   }
 }

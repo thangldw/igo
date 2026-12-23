@@ -5,7 +5,8 @@ import { deckBlurb, lessonNotes } from './lesson-notes.js';
 import { faceDown, faceUp, tint } from './cards.js';
 import { loadLessonId, loadProgress, saveLessonId, saveProgress } from './lesson-storage.js';
 import { openLesson } from './lesson-screen.js';
-import { positionSvg, kuroSvg } from './stone-art.js';
+import { positionSvg, kuroSvg, setGrowth } from './stone-art.js';
+import { GROWTH, growthStage } from './growth.js';
 import { inviteHtml } from './support.js';
 import { track } from './metrics.js';
 import { show } from './screens.js';
@@ -16,6 +17,8 @@ const isDone = (/** @type {string} */ id) => done.includes(id);
 const deckOf = (/** @type {string} */ level) => lessons.filter((l) => l.level === level);
 export const deckComplete = (/** @type {string} */ level) =>
   deckOf(level).every((l) => isDone(l.id));
+const stage = () => growthStage(done, lessons);
+setGrowth(stage());
 /** @type {{ close: () => void } | null} */
 let open = null;
 
@@ -51,8 +54,9 @@ export function showHome() {
   $('home-lead').textContent = !next
     ? 'Bấm vào thẻ để ôn lại, hoặc sang phần luyện tập với 210 thẻ mới.'
     : count
-      ? `Bạn đã lật ${count} trong ${lessons.length} thẻ.`
+      ? `Bạn đã lật ${count} trong ${lessons.length} thẻ. Đủ thêm một bộ, Kuro sẽ ${GROWTH[stage()].next}.`
       : 'Mỗi thẻ giữ một thế cờ và một câu để nhớ. Chưa biết gì về cờ vây cũng chơi được.';
+  renderFan();
   const start = $('home-start');
   start.textContent = !next
     ? 'Sang phần luyện tập'
@@ -111,6 +115,7 @@ export function showLesson(id) {
       if (!isDone(lesson.id)) {
         done.push(lesson.id);
         saveProgress(done);
+        setGrowth(stage());
       }
       track('lesson_done', { lesson: lesson.id });
       if (!deckBefore && deckComplete(lesson.level)) track('deck_done', { deck: lesson.level });
@@ -137,6 +142,7 @@ export function showDeckDone(id) {
     : at === 0
       ? 'Bạn đã biết đặt quân, đếm khí, bắt quân, cứu quân và vây đất. Vậy là đủ cho ván đầu tiên.'
       : 'Giờ là lúc thử những gì vừa học trong một ván thật.';
+  if (!missing.length) $('deck-text').textContent += ` Kuro của bạn ${GROWTH[stage()].now}!`;
   $('deck-face').innerHTML = kuroSvg('cheer');
   const on = $('deck-next');
   on.textContent = missing.length
@@ -158,7 +164,7 @@ export function showDeckDone(id) {
   return true;
 }
 
-export function initLearn() {
+function renderFan() {
   $('fan').innerHTML =
     cardOf(lessons[2]) +
     cardOf(lessons[4]) +
@@ -166,8 +172,11 @@ export function initLearn() {
       tint: tint(0),
       picture: kuroSvg('cheer'),
       title: 'Kuro',
-      line: 'Bạn cùng học',
+      line: GROWTH[stage()].now.replace(/^./, (c) => c.toUpperCase()),
     });
+}
+
+export function initLearn() {
   $('decks').addEventListener('click', (/** @type {MouseEvent} */ event) => {
     const card = /** @type {HTMLElement} */ (event.target).closest('[data-card]');
     if (card) showCard(/** @type {HTMLElement} */ (card).dataset.card);
