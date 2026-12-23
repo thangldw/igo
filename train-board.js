@@ -12,7 +12,8 @@ export function draw() {
   const size = train.puzzle.size || 5,
     root = $('board');
   root.replaceChildren();
-  root.style.gridTemplateColumns = `repeat(${size},1fr)`;
+  root.style.setProperty('--n', String(size));
+  root.dataset.size = String(size);
   const shown = train.viewStep >= 0 ? train.trace[train.viewStep].board : train.board,
     shownLast = train.viewStep >= 0 ? train.trace[train.viewStep].point : train.last;
   const eyes =
@@ -65,6 +66,18 @@ export function draw() {
     train.puzzle.kind === 'reading' && train.hintLevel
       ? `Gợi ý ${Math.min(train.hintLevel + 1, 3)}/3`
       : 'Gợi ý';
+  const testing = train.mode === 'test',
+    last = train.index + 1 >= train.queue.length,
+    next = $('next');
+  next.hidden = testing && !train.finished;
+  next.className = train.finished ? 'btn' : 'btn2';
+  next.textContent = !train.finished ? 'Bỏ qua thẻ này' : last ? 'Xong' : 'Thẻ tiếp theo';
+  $('retry').hidden = testing || !(train.finished || train.wrong || train.trace.length > 1);
+  $('hint').hidden = testing || !reading || train.finished;
+  $('puzzle-more').hidden = testing || (!reading && train.finished);
+  $('solution').disabled = train.busy || train.finished;
+  $('inspect-row').hidden = $('puzzle-pass').hidden = !reading;
+  $('previous').hidden = train.index === 0;
   $('attempt-status').textContent = attemptStatusText({
     wrong: train.wrong,
     assisted: train.assisted,

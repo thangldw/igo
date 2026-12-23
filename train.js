@@ -1,72 +1,53 @@
+// Entry point of the "Luyện tập" page.
 import { stages, buildBank } from './curriculum.js';
 import { loadStudy } from './study-storage.js';
 import { setupBackup, setupJournalForm } from './train-forms.js';
-import { $, KEY, feedback, save, showPuzzle, train } from './train-state.js';
-import { journal, load, next, rebuild } from './train-session.js';
+import { $, KEY, feedback, save, train } from './train-state.js';
+import {
+  journal,
+  load,
+  openSession,
+  showDeck,
+  showHome,
+  stopSession,
+  turnTo,
+} from './train-session.js';
 import { draw } from './train-board.js';
 import { getHint, markAssisted, play } from './train-play.js';
-import { initSideSheet } from './side-sheet.js';
-
-if (matchMedia('(max-width:700px)').matches) $('topic-panel').open = false;
-initSideSheet(document.querySelector('.train-main > .path'), 'Chọn chặng & tiến độ', '.topic-row');
+import { go, leave, startRouting } from './screens.js';
 
 $('live-position').onclick = () => {
   train.trace = train.trace.filter((t) => !t.refute);
   train.viewStep = -1;
   draw();
 };
-
-for (const m of ['today', 'practice', 'review', 'test'])
-  $(`mode-${m}`).onclick = () => {
-    train.mode = m;
-    rebuild();
-  };
-
-$('stage-select').onchange = () => {
-  train.stage = $('stage-select').value;
-  train.topic = 'all';
-  rebuild();
-  showPuzzle();
-};
-
-$('previous').onclick = () => {
-  if (train.mode !== 'test' && train.index > 0) {
-    train.index--;
-    load();
-    showPuzzle();
-  }
-};
-
-$('topic').onchange = () => {
-  train.topic = $('topic').value;
-  rebuild();
-};
-
-$('problem-select').onchange = () => {
-  train.index = Number($('problem-select').value);
-  load();
-  showPuzzle();
-};
-
-$('next').onclick = () => {
-  next();
-  showPuzzle();
-};
-
+$('next').onclick = () => turnTo(1);
+$('previous').onclick = () => turnTo(-1);
 $('retry').onclick = load;
-
 $('hint').onclick = () => getHint();
+$('topic').onchange = () => {
+  const topic = $('topic').value;
+  go(topic ? { stage: train.stage, topic } : { stage: train.stage }, { replace: true });
+};
+$('test-form').onsubmit = (/** @type {Event} */ event) => {
+  event.preventDefault();
+  go({ mode: 'test', stage: $('test-stage').value });
+};
+document.addEventListener('click', (event) => {
+  if (/** @type {HTMLElement} */ (event.target).closest('[data-leave]'))
+    leave(train.mode === 'today' ? {} : { stage: train.stage });
+});
 
 $('solution').onclick = () => {
   if (!train.puzzle || train.busy || train.finished || train.mode === 'test') return;
   if (train.viewStep >= 0) {
-    feedback('Chọn “Trở lại thế hiện tại” trước khi xem lời giải.');
+    feedback('Bấm “Trở lại thế hiện tại” trước khi xem lời giải.');
     return;
   }
   markAssisted();
   if (train.puzzle.kind === 'quiz') {
     $('explanation-wrap').hidden = false;
-    feedback(`Đáp án: ${train.puzzle.choices[train.puzzle.answer]}. ${train.puzzle.explanation}`);
+    feedback(`Đáp án: ${train.puzzle.choices[train.puzzle.answer]}`);
     draw();
   } else {
     train.autoPlay = true;
@@ -92,8 +73,7 @@ setupBackup({
     train.study = result.study;
     train.storageWritable = train.storageAvailable = true;
     save();
-    rebuild();
-    journal();
+    showHome();
   },
 });
 
@@ -122,16 +102,26 @@ try {
   train.study = loaded.study;
   train.storageAvailable = loaded.available;
   train.storageWritable = loaded.writable;
-  const params = new URLSearchParams(location.search);
-  if (stages.some((s) => s.id === params.get('stage'))) train.stage = params.get('stage');
-  const requested = train.bank.find((p) => p.id === params.get('problem'));
-  if (requested) train.stage = requested.stage;
-  else if (!params.get('stage')) train.mode = 'today';
-  rebuild(requested?.id);
-  journal();
   save();
+  startRouting((params) => {
+    stopSession();
+    const known = (/** @type {string | null} */ id) => (stages.some((s) => s.id === id) ? id : ''),
+      problem = train.bank.find((p) => p.id === params.get('problem')),
+      mode = params.get('mode'),
+      topic = params.get('topic') || '';
+    if (mode === 'today') return openSession('today', { problem: problem?.id });
+    if (mode === 'review' || mode === 'test')
+      return openSession(mode, { stage: known(params.get('stage')) || stages[0].id });
+    if (problem)
+      return openSession('practice', { stage: problem.stage, topic, problem: problem.id });
+    if (known(params.get('stage'))) return showDeck(params.get('stage'), topic);
+    showHome();
+  });
 } catch (error) {
   console.error(error);
-  $('title').textContent = 'Chưa tải được ngân hàng bài';
-  feedback('Kiểm tra kết nối rồi tải lại trang. Tiến độ cũ được giữ nguyên.', 'error');
+  $('done-title').textContent = 'Chưa tải được bộ thẻ';
+  $('test-result').textContent = 'Kiểm tra kết nối rồi tải lại trang. Tiến độ cũ được giữ nguyên.';
+  $('done-primary').textContent = 'Tải lại trang';
+  $('done-primary').setAttribute('href', './train.html');
+  /** @type {HTMLElement} */ (document.querySelector('[data-screen="done"]')).hidden = false;
 }

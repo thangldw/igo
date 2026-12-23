@@ -1,249 +1,329 @@
-// Training page session: building the queue, loading puzzles and moving between them.
+// Training page screens and sessions: today's cards, the seven decks, building the queue of a
+// session, loading puzzles and moving between them.
 
 import { empty } from './engine.js';
 import { stages } from './curriculum.js';
 import { renderTerms } from './terms.js';
+import { kuroSvg } from './stone-art.js';
 import {
+  STAGE_LABELS,
+  cardState,
+  emptyQueueTitle,
+  puzzleCard,
+  renderChoices,
   shuffle,
+  taskText,
   testResultText,
-  renderStages,
-  renderTopicSelect,
-  renderProblemSelect,
-  modeHelpText,
-  showEmptyQueue,
-  showQuizChoices,
-  chapterLabel,
   tipText,
 } from './train-view.js';
 import {
-  renderToday,
-  renderTopics,
-  renderJournal,
   renderBadges,
-  renderDaily,
   renderHeatmap,
+  renderJournal,
+  renderTopics,
+  renderWeek,
 } from './train-panels.js';
 import { badges, studyLevel, dailyPuzzle, dailyDone, heatGrid } from './achievements.js';
-import { needsReview, topicStats, dailyPlan, streakDays, weekDots } from './study-state.js';
+import {
+  dailyPlan,
+  needsReview,
+  streakDays,
+  studyStats,
+  topicStats,
+  weekDots,
+} from './study-state.js';
 import { transformPuzzle, variantFor } from './symmetry.js';
-import { $, feedback, reading, showPuzzle, stageInfo, train } from './train-state.js';
+import { go, note, show } from './screens.js';
+import { $, feedback, reading, train } from './train-state.js';
 import { draw } from './train-board.js';
 import { answer } from './train-play.js';
 
-export function renderProgress() {
-  renderStages(
-    { list: $('stages'), select: $('stage-select'), total: $('total') },
-    {
-      stages,
-      bank: train.bank,
-      study: train.study,
-      stage: train.stage,
-      onPick: (id) => {
-        train.stage = id;
-        train.topic = 'all';
-        rebuild();
-        showPuzzle();
-      },
-    }
-  );
-  renderTopicStats();
-  $('stage-practice').textContent = stageInfo().practice;
-  $('stage-focus').textContent = stageInfo().focus;
-}
+const recordOf = (/** @type {{ id: string }} */ p) => train.study.records[p.id];
+const isDue = (/** @type {{ id: string }} */ p) => needsReview(recordOf(p));
+const inStage = (/** @type {string} */ id) => train.bank.filter((p) => p.stage === id);
+const href = (/** @type {Record<string, string>} */ params) => `?${new URLSearchParams(params)}`;
 
-/** @param {string} [preferred] id of the puzzle to open first */
-export function rebuild(preferred) {
-  const stageBank = train.bank.filter((p) => p.stage === train.stage);
-  train.topic = renderTopicSelect(
-    $('topic'),
-    stageBank.map((p) => p.topic),
-    train.topic,
-    train.mode === 'test' || train.mode === 'today'
-  );
-  const candidates = stageBank.filter((p) => train.topic === 'all' || p.topic === train.topic);
-  train.queue =
-    train.mode === 'today'
-      ? dailyPlan(
-          train.bank,
-          train.study,
-          Date.now(),
-          stages.map((x) => x.id)
-        ).items
-      : train.mode === 'review'
-        ? candidates.filter((p) => needsReview(train.study.records[p.id]))
-        : train.mode === 'test'
-          ? shuffle(stageBank).slice(0, 10)
-          : candidates;
-  train.testResults = [];
-  train.index = preferred
-    ? Math.max(
-        0,
-        train.queue.findIndex((p) => p.id === preferred)
-      )
-    : 0;
-  renderProblemSelect($('problem-select'), train.queue, train.study, train.mode === 'test');
-  for (const m of ['today', 'practice', 'review', 'test'])
-    $(`mode-${m}`).setAttribute('aria-pressed', String(train.mode === m));
-  renderProgress();
-  renderTodayCard();
-  load();
-}
-
-function renderTodayCard() {
-  const card = $('today');
-  card.hidden = train.mode !== 'today';
-  if (card.hidden) return;
+/** Today's plan and the cards still to do; once the daily goal is met, the next few cards. */
+function today() {
+  /** @type {any} */
   const plan = dailyPlan(
     train.bank,
     train.study,
     Date.now(),
-    stages.map((x) => x.id)
+    stages.map((s) => s.id)
   );
-  renderToday(card, { plan, streak: streakDays(train.study), dots: weekDots(train.study) });
-  const daily = dailyPuzzle(train.bank);
-  renderDaily(card, daily, !!daily && dailyDone(train.study, daily.id), () => {
-    if (!daily) return;
-    train.mode = 'practice';
-    train.stage = daily.stage;
-    train.topic = 'all';
-    rebuild(daily.id);
-    showPuzzle();
-  });
-  renderBadges(card, studyLevel(train.bank, train.study), badges(train.bank, train.study));
-  renderHeatmap(card, heatGrid(train.study));
+  const left = plan.goal - plan.done;
+  /** @type {any[]} */
+  const items = left > 0 ? plan.items.slice(0, left) : plan.items;
+  return { ...plan, met: left <= 0, items };
 }
 
-function renderTopicStats() {
-  const stats = topicStats(train.bank, train.study).filter((t) => t.attempted > 0);
-  renderTopics($('topic-stats'), stats, (t) => {
-    const pool = train.bank
-      .filter((p) => p.topic === t.topic)
-      .sort(
-        (a, b) =>
-          Number(needsReview(train.study.records[b.id])) -
-            Number(needsReview(train.study.records[a.id])) ||
-          stages.findIndex((x) => x.id === a.stage) - stages.findIndex((x) => x.id === b.stage)
-      );
-    const first =
-      pool.find(
-        (p) => needsReview(train.study.records[p.id]) || !train.study.records[p.id]?.clean
-      ) || pool[0];
-    train.mode = 'practice';
-    train.stage = first.stage;
-    train.topic = t.topic;
-    rebuild(first.id);
-    showPuzzle();
-  });
+export function showHome() {
+  const plan = today(),
+    due = plan.items.filter(isDue).length,
+    fresh = plan.items.length - due;
+  $('today-title').textContent = plan.met
+    ? `Đủ ${plan.goal} thẻ hôm nay rồi!`
+    : `Hôm nay: ${plan.items.length} thẻ`;
+  $('today-line').textContent = [
+    plan.met ? 'Còn hứng thì làm thêm:' : '',
+    [due && `${due} thẻ ôn`, fresh && `${fresh} thẻ mới`].filter(Boolean).join(', '),
+    !plan.met && plan.done ? `(đã xong ${plan.done})` : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  $('today-cards').innerHTML = plan.items
+    .map((/** @type {any} */ p, /** @type {number} */ i) => {
+      const again = isDue(p);
+      return `<li><a class="spot" href="${href({ mode: 'today', problem: p.id })}">${puzzleCard(p, recordOf(p), { number: i + 1, due: again })}<span class="sr-only">${again ? ', thẻ ôn' : ', thẻ mới'}</span></a></li>`;
+    })
+    .join('');
+  $('today-start').hidden = !plan.items.length;
+  $('today-start').textContent = plan.met ? 'Làm thêm' : plan.done ? 'Làm tiếp' : 'Bắt đầu';
+
+  /** @type {any} */
+  const daily = dailyPuzzle(train.bank),
+    solved = Boolean(daily && dailyDone(train.study, daily.id));
+  $('daily-title').textContent = daily ? `${daily.title}${solved ? ', đã giải' : ''}` : '';
+  $('daily-open').textContent = solved ? 'Làm lại' : 'Giải bài này';
+  $('daily-open').setAttribute(
+    'href',
+    daily ? href({ stage: daily.stage, problem: daily.id }) : '?'
+  );
+
+  $('stages').innerHTML = stages
+    .map((s, i) => {
+      const stats = studyStats(inStage(s.id), train.study);
+      return `<li><a class="stage-card" href="${href({ stage: s.id })}"><i class="stack">${i + 1}</i><span><b>${STAGE_LABELS[s.id]}</b><small>${s.name}</small><small>Đã lật ${stats.solved} trên ${stats.total}${stats.due ? `, ${stats.due} thẻ cần ôn` : ''}</small><progress max="${stats.total}" value="${stats.solved}" aria-hidden="true"></progress></span></a></li>`;
+    })
+    .join('');
+  if (!$('test-stage').options.length)
+    $('test-stage').append(...stages.map((s) => new Option(STAGE_LABELS[s.id], s.id)));
+  $('test-stage').value =
+    stages.findLast((s) => inStage(s.id).some((p) => recordOf(p)?.solves))?.id ?? stages[0].id;
+
+  $('level').replaceChildren();
+  renderBadges($('level'), studyLevel(train.bank, train.study), badges(train.bank, train.study));
+  renderWeek($('activity'), streakDays(train.study), weekDots(train.study));
+  renderHeatmap($('activity'), heatGrid(train.study));
+  const all = studyStats(train.bank, train.study);
+  $('total').textContent =
+    `Đã giải ${all.solved} trên ${all.total}, tự giải ${all.clean}, nhớ lâu ${all.retained}.`;
+  renderTopics(
+    $('topic-stats'),
+    topicStats(train.bank, train.study).filter((t) => t.attempted > 0),
+    openTopic
+  );
+  journal();
+  document.title = 'Luyện tập | Igo';
+  show('home');
+}
+
+/** Opens the most useful puzzle of a topic: due first, then not yet solved alone. @param {{ topic: string }} t */
+function openTopic({ topic }) {
+  const pool = train.bank
+    .filter((p) => p.topic === topic)
+    .sort(
+      (a, b) =>
+        stages.findIndex((s) => s.id === a.stage) - stages.findIndex((s) => s.id === b.stage)
+    );
+  const first = pool.find(isDue) || pool.find((p) => !recordOf(p)?.clean) || pool[0];
+  go({ stage: first.stage, topic, problem: first.id });
+}
+
+/** One deck of cards. @param {string} stage @param {string | null} wanted topic filter */
+export function showDeck(stage, wanted) {
+  const info = stages.find((s) => s.id === stage),
+    all = inStage(stage),
+    topics = [...new Set(all.map((p) => p.topic))],
+    topic = topics.includes(wanted) ? wanted : '',
+    cards = all.filter((p) => !topic || p.topic === topic),
+    due = all.filter(isDue).length;
+  /** @type {Record<string, string>} */
+  const filter = topic ? { topic } : {};
+  train.stage = stage;
+  $('deck-title').textContent = STAGE_LABELS[stage];
+  $('deck-focus').textContent = `${info.name}. ${info.focus}.`;
+  $('stage-practice').textContent = info.practice;
+  const next = cards.find((p) => cardState(recordOf(p)) === 'new') || cards[0];
+  $('deck-start').textContent =
+    cardState(recordOf(next)) === 'new' ? 'Lật thẻ tiếp theo' : 'Làm lại từ đầu';
+  $('deck-start').setAttribute('href', href({ stage, ...filter, problem: next.id }));
+  $('deck-review').hidden = !due;
+  $('deck-review').textContent = `Ôn ${due} thẻ`;
+  $('deck-review').setAttribute('href', href({ mode: 'review', stage }));
+  $('deck-test').setAttribute('href', href({ mode: 'test', stage }));
+  $('topic').replaceChildren(new Option('Tất cả', ''), ...topics.map((t) => new Option(t, t)));
+  $('topic').value = topic;
+  $('deck').innerHTML = cards
+    .map(
+      (p) =>
+        `<li><a class="spot" href="${href({ stage, ...filter, problem: p.id })}">${puzzleCard(p, recordOf(p), { number: all.indexOf(p) + 1, due: isDue(p) })}</a></li>`
+    )
+    .join('');
+  document.title = `${STAGE_LABELS[stage]} | Igo`;
+  show('deck');
+}
+
+/**
+ * Starts a session of cards.
+ * @param {string} mode today, practice, review or test
+ * @param {{ stage?: string, topic?: string, problem?: string }} [options] `problem` opens first
+ */
+export function openSession(mode, { stage = '', topic = '', problem = '' } = {}) {
+  train.mode = mode;
+  if (stage) train.stage = stage;
+  const pool = inStage(train.stage);
+  train.topic = pool.some((p) => p.topic === topic) ? topic : 'all';
+  const candidates = pool.filter((p) => train.topic === 'all' || p.topic === train.topic);
+  train.queue =
+    mode === 'today'
+      ? today().items
+      : mode === 'review'
+        ? candidates.filter(isDue)
+        : mode === 'test'
+          ? shuffle(pool).slice(0, 10)
+          : candidates;
+  train.testResults = [];
+  train.solvedIds = new Set();
+  train.index = Math.max(
+    0,
+    train.queue.findIndex((p) => p.id === problem)
+  );
+  if (!train.queue.length) return finish();
+  load();
+  show('solve');
+}
+
+/** Drops whatever the reading worker is still checking. */
+export function stopSession() {
+  train.epoch++;
+  reading.reset();
+}
+
+function renderSession() {
+  const many = train.queue.length > 10;
+  $('session-dots').hidden = many;
+  $('session-dots').replaceChildren(
+    ...(many ? [] : train.queue).map((p, i) => {
+      const dot = document.createElement('li');
+      dot.className = `${train.solvedIds.has(p.id) ? 'done' : ''} ${i === train.index ? 'now' : ''}`;
+      return dot;
+    })
+  );
+  $('session-count').textContent = `Thẻ ${train.index + 1} trên ${train.queue.length}`;
+  $('session-count').className = many ? 'session-count' : 'sr-only';
 }
 
 export function load() {
-  train.epoch++;
-  reading.reset();
+  stopSession();
   train.busy = train.finished = train.assisted = train.attemptStarted = train.autoPlay = false;
   train.wrong = 0;
   train.last = train.selected = -1;
   train.hinted = -2;
-  $('inspect').checked = false;
-  $('inspect').disabled = train.mode === 'test';
-  $('test-result').hidden = true;
-  $('explanation-wrap').hidden = true;
-  $('answers').replaceChildren();
-  $('variation').hidden = true;
-  $('concept').hidden = true;
-  $('play-surface').hidden = false;
-  $('hint').disabled = train.mode === 'test';
-  $('solution').disabled = train.mode === 'test';
-  $('retry').disabled = train.mode === 'test';
-  $('reading-controls').hidden = false;
-  $('previous').disabled = train.mode === 'test' || train.index === 0;
-  $('mode-help').textContent = modeHelpText(train.mode);
-  if (!train.queue.length) {
-    renderTerms($('terms'), '');
-    train.puzzle = null;
-    showEmptyQueue({ mode: train.mode, stageName: stageInfo().name });
-    feedback('');
-    return;
-  }
-  const canonical = train.queue[train.index];
   train.hintLevel = 0;
   train.startedAt = Date.now();
-  train.puzzle =
-    train.mode === 'test'
-      ? canonical
-      : transformPuzzle(canonical, variantFor(train.study.records[canonical.id]?.attempts || 0));
-  $('problem-select').value = String(train.index);
-  train.board = empty(train.puzzle.size || 5);
-  for (const [p, c] of train.puzzle.setup) train.board[p] = c;
+  const testing = train.mode === 'test',
+    canonical = train.queue[train.index];
+  train.puzzle = testing
+    ? canonical
+    : transformPuzzle(canonical, variantFor(recordOf(canonical)?.attempts || 0));
+  const puzzle = train.puzzle;
+  train.board = empty(puzzle.size || 5);
+  for (const [p, c] of puzzle.setup) train.board[p] = c;
   train.trace = [{ board: [...train.board], point: -1, color: 0 }];
   train.viewStep = -1;
   train.history = [train.board.join('')];
-  train.remaining = train.puzzle.depth || 0;
-  $('chapter').textContent = chapterLabel({
-    stageName: stages.find((x) => x.id === train.puzzle.stage).name,
-    mode: train.mode,
-    index: train.index,
-    total: train.queue.length,
-    rotated: train.puzzle.symmetry,
-  });
-  $('title').textContent = train.puzzle.title;
-  $('guide-title').textContent = train.puzzle.topic;
-  $('objective').textContent = train.puzzle.kind === 'reading' ? train.puzzle.prompt : '';
-  $('board-size').hidden = !train.puzzle.size;
-  $('board-size').textContent = `${train.puzzle.size} × ${train.puzzle.size}`;
-  $('proof-label').textContent =
-    train.puzzle.kind === 'reading' ? 'NGHĨ CẢ NƯỚC ĐỐI THỦ' : 'DÙNG CÁC ĐIỀU KIỆN TRONG ĐỀ';
-  $('tip').textContent = tipText(train.puzzle);
-  $('explanation').textContent = train.puzzle.explanation;
+  train.remaining = puzzle.depth || 0;
+
+  $('inspect').checked = false;
+  $('won').hidden = $('explanation-wrap').hidden = $('variation').hidden = true;
+  $('puzzle-more').open = false;
+  $('board').hidden = !puzzle.size;
+  $('stage').classList.toggle('no-board', !puzzle.size);
+  $('stage').classList.toggle('diagram', Boolean(puzzle.size) && puzzle.kind === 'quiz');
+  $('title').textContent = puzzle.title;
+  $('objective').textContent = taskText(puzzle);
+  $('tip').textContent =
+    (puzzle.kind === 'reading' ? `${puzzle.prompt}\n\n` : '') +
+    tipText(puzzle) +
+    (puzzle.symmetry ? '\n\nThế cờ được xoay hoặc lật để bạn không chỉ nhớ hình.' : '');
+  $('explanation').textContent = puzzle.explanation;
   renderTerms(
     $('terms'),
-    [
-      stageInfo().name,
-      train.puzzle.title,
-      train.puzzle.prompt,
-      train.puzzle.choices?.join(' ') || '',
-    ].join(' '),
-    { disabled: train.mode === 'test' }
+    [puzzle.title, puzzle.prompt, puzzle.choices?.join(' ') || ''].join(' '),
+    { disabled: testing }
   );
-  const url = new URL(location.href);
-  url.searchParams.set('stage', train.stage);
-  url.searchParams.set('problem', train.puzzle.id);
-  window.history.replaceState(null, '', url);
-  if (train.puzzle.kind === 'quiz') showQuizChoices(train.puzzle, answer);
-  $('next').disabled = train.mode === 'test';
-  $('next').classList.toggle('primary', false);
-  feedback(
-    train.mode === 'test' ? 'Lần thử đầu quyết định điểm. Gợi ý đã tắt.' : 'Đọc trước khi đi.'
-  );
+  $('answers').replaceChildren();
+  if (puzzle.kind === 'quiz') renderChoices($('answers'), puzzle.choices, answer);
+  /** @type {Record<string, string>} */
+  const address = train.mode === 'practice' ? {} : { mode: train.mode };
+  if (train.mode !== 'today') address.stage = train.stage;
+  if (train.mode === 'practice' && train.topic !== 'all') address.topic = train.topic;
+  if (!testing) address.problem = puzzle.id;
+  note(address);
+  document.title = `${puzzle.title} | Igo`;
+  feedback(testing ? 'Chỉ tính lần thử đầu, không có gợi ý.' : '');
+  renderSession();
   draw();
 }
 
-export function next() {
+/** @param {number} step */
+export function turnTo(step) {
   if (train.mode === 'test' && !train.finished) return;
-  if (train.index + 1 < train.queue.length) {
-    train.index++;
-    load();
-    return;
-  }
-  if (train.mode === 'test') {
-    $('test-result').hidden = false;
-    $('test-result').textContent = testResultText(train.testResults, train.queue.length);
-    $('next').disabled = true;
-    feedback('Phiên kiểm tra đã kết thúc. Chọn một chế độ để bắt đầu phiên khác.');
-    return;
-  }
-  if (train.mode === 'review' || train.mode === 'today') {
-    rebuild();
-    return;
-  }
-  const nextStage = stages[stages.findIndex((s) => s.id === train.stage) + 1];
-  if (nextStage) {
-    train.stage = nextStage.id;
-    train.topic = 'all';
-    rebuild();
+  const index = train.index + step;
+  if (index < 0) return;
+  if (index >= train.queue.length) return finish();
+  train.index = index;
+  load();
+  scrollTo(0, 0);
+}
+
+/** The screen after the last card of a session, or when a session has no cards. */
+function finish() {
+  stopSession();
+  const { mode, stage } = train,
+    nextStage = stages[stages.findIndex((s) => s.id === stage) + 1],
+    solved = train.solvedIds.size;
+  let title = emptyQueueTitle(mode),
+    text = solved ? `Bạn vừa giải ${solved} thẻ.` : '';
+  /** @type {[string, Record<string, string>]} */
+  let first = ['Về trang luyện tập', {}];
+  /** @type {[string, Record<string, string>] | null} */
+  let second = null;
+  if (mode === 'today') {
+    const plan = today();
+    if (!plan.met && plan.items.length) {
+      title = 'Hết lượt đầu rồi';
+      text = `Còn ${plan.items.length} thẻ nữa là đủ hôm nay.`;
+      first = ['Làm nốt', { mode: 'today' }];
+      second = ['Về trang luyện tập', {}];
+    } else second = ['Làm thêm vài thẻ', { mode: 'today' }];
+  } else if (mode === 'test') {
+    title = 'Xong bài kiểm tra!';
+    text = testResultText(train.testResults, train.queue.length);
+    second = ['Xem bộ thẻ này', { stage }];
+  } else if (mode === 'review') {
+    text ||= 'Bài sai được nhắc lại ngay. Bài tự giải được nhắc lại từ ngày mai.';
+    second = ['Xem bộ thẻ này', { stage }];
   } else {
-    train.index = 0;
-    load();
+    first = ['Xem bộ thẻ này', { stage }];
+    if (nextStage) second = [`Sang bộ ${STAGE_LABELS[nextStage.id]}`, { stage: nextStage.id }];
   }
+  $('done-face').innerHTML = kuroSvg(solved ? 'cheer' : 'happy');
+  $('done-title').textContent = title;
+  $('test-result').textContent = text;
+  $('done-primary').textContent = first[0];
+  $('done-primary').setAttribute('href', href(first[1]));
+  $('done-secondary').hidden = !second;
+  if (second) {
+    $('done-secondary').textContent = second[0];
+    $('done-secondary').setAttribute('href', href(second[1]));
+  }
+  show('done');
+  scrollTo(0, 0);
+  $('done-title').tabIndex = -1;
+  $('done-title').focus({ preventScroll: true });
 }
 
 export function journal() {

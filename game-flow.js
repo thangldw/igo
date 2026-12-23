@@ -8,12 +8,12 @@ import {
   handicapPoints,
   recordKomi,
 } from './game-record.js';
-import { showGameChrome } from './page-chrome.js';
 import { readItem, writeItem } from './lesson-storage.js';
 import { $, app, clock, message, search } from './play-state.js';
-import { navigation } from './lesson-flow.js';
+import { LEVELS, levelName } from './opponents.js';
 import { draw } from './board-draw.js';
 import { feel, play } from './game-feel.js';
+import { track } from './metrics.js';
 
 export function record() {
   return {
@@ -29,22 +29,19 @@ export function record() {
 }
 
 export function persist() {
-  if (app.mode !== 'game') return;
+  if (!app.live) return;
   $('game-save-status').textContent = writeItem(GAME_KEY, JSON.stringify(record()))
-    ? `Đã lưu tại máy · ${app.gameMoves.length} nước`
+    ? `Đã lưu trên trình duyệt này, ${app.gameMoves.length} nước.`
     : 'Không lưu được. Hãy tải SGF để giữ ván.';
 }
 
-export function syncNav() {
-  document.body.dataset.mode = app.mode;
-  const title = document.querySelector('.page-title');
-  if (title) title.textContent = app.mode === 'game' ? 'Chơi với máy' : 'Học cách chơi';
-  for (const link of /** @type {NodeListOf<HTMLElement>} */ (
-    document.querySelectorAll('.app-steps a[data-nav]')
-  )) {
-    const on = link.dataset.nav === (app.mode === 'game' ? 'play' : 'learn');
-    if (link.dataset.nav === 'learn' || link.dataset.nav === 'play')
-      on ? link.setAttribute('aria-current', 'page') : link.removeAttribute('aria-current');
+/** The saved game, if it can be read. @returns {import('./game-record.js').GameRecord | null} */
+export function savedGame() {
+  try {
+    const saved = JSON.parse(readItem(GAME_KEY));
+    return saved && Array.isArray(saved.moves) && saved.moves.length ? saved : null;
+  } catch {
+    return null;
   }
 }
 
@@ -52,11 +49,15 @@ export function resume() {
   try {
     const saved = JSON.parse(readItem(GAME_KEY));
     const state = replayRecord(saved);
-    $('game-size').value = String(saved.size);
-    $('game-handicap').value = String(saved.handicap || 0);
-    start(false);
-    app.handicap = saved.handicap || 0;
-    app.komi = recordKomi(saved);
+    start(
+      {
+        size: saved.size,
+        level: LEVELS.some((l) => l.id === saved.difficulty) ? saved.difficulty : 'easy',
+        handicap: saved.handicap || 0,
+        komi: recordKomi(saved),
+      },
+      false
+    );
     app.rules = saved.rules === 'japanese' ? 'japanese' : 'chinese';
     $('score-rule').value = app.rules;
     app.gameMoves = saved.moves;
@@ -74,21 +75,16 @@ export function resume() {
         ? saved.dead.filter((/** @type {number} */ p) => Number.isInteger(p) && app.board[p])
         : []
     );
-    $('bot-level').value = ['easy', 'basic', 'search', 'mcts', 'master', 'net', 'netpro'].includes(
-      saved.difficulty
-    )
-      ? saved.difficulty
-      : 'easy';
     draw();
     persist();
-    message('Đã tiếp tục ván đã lưu.');
+    message('Ván tiếp tục từ chỗ bạn dừng.');
     if (app.ended && !app.result) finish();
     else if (state.next === 2) reply();
   } catch {
     // An unreplayable save must not lock the player out of play mode: keep a copy, start fresh.
     const broken = readItem(GAME_KEY),
       kept = broken !== null && writeItem(BROKEN_GAME_KEY, broken);
-    start();
+    start({ size: 9, level: 'easy', handicap: 0, komi: 6.5 });
     message(
       `Không đọc được ván lưu nên đã mở ván mới.${kept ? ' Ván cũ được cất riêng trên trình duyệt này.' : ''}`,
       'error'
@@ -117,11 +113,7 @@ export function playGameMove(i) {
   saveTurn();
   apply(result, i, 1);
   app.passes = 0;
-  message(
-    result.captured
-      ? `Bạn bắt được ${result.captured} quân trắng.`
-      : 'Quan sát khí của các nhóm trước khi đi tiếp.'
-  );
+  message(result.captured ? `Bạn bắt được ${result.captured} quân trắng.` : '');
   reply();
 }
 
@@ -233,16 +225,20 @@ export function reply() {
     }, 350);
 }
 
-export function start(save = true) {
+/**
+ * Starts a game. The player is Black; with a handicap the computer moves first.
+ * @param {{ size: number, level: string, handicap: number, komi: number }} options
+ * @param {boolean} [save] false while a saved game is being restored
+ */
+export function start({ size, level, handicap, komi }, save = true) {
   search.cancel();
   app.epoch++;
+  app.live = true;
   app.busy = false;
-  app.mode = 'game';
-  syncNav();
-  app.n = Number($('game-size').value);
-  app.handicap = Number($('game-handicap').value) || 0;
-  app.komi = Number($('game-komi').value);
-  if (!Number.isFinite(app.komi)) app.komi = 6.5;
+  app.n = size;
+  app.handicap = handicap;
+  app.komi = Number.isFinite(komi) ? komi : 6.5;
+  $('bot-level').value = level;
   app.board = empty(app.n);
   for (const p of handicapPoints(app.n, app.handicap)) app.board[p] = 1;
   clock.reset();
@@ -257,38 +253,34 @@ export function start(save = true) {
   app.passes = 0;
   app.ended = false;
   app.captures = [0, 0];
-  app.hinted = app.solved = false;
-  showGameChrome({ n: app.n, handicap: app.handicap });
+  $('winrate-figure').hidden = true;
+  $('dead-status').textContent = '';
+  showTitle();
   message(
     app.handicap
       ? 'Đen đã có sẵn quân chấp; máy (Trắng) đi trước.'
       : 'Chạm một giao điểm để đi nước đầu.'
   );
-  navigation();
   draw();
   if (save) persist();
   if (app.handicap && save) reply();
 }
 
 export function finish() {
-  if (!app.ended) play('end');
+  if (!app.ended) {
+    play('end');
+    track('game_end', { level: $('bot-level').value, size: app.n });
+  }
   app.ended = true;
   app.pendingPoint = -1;
   message(
-    'Hai bên đã bỏ lượt liên tiếp. Kiểm tra điểm ở phần bên trái: nhấn nhóm trên bàn để đánh dấu quân chết, hoặc chọn chơi tiếp nếu còn tranh chấp.'
+    'Hai bên đã bỏ lượt liên tiếp. Chạm vào nhóm quân chết trên bàn để đánh dấu, rồi chốt kết quả.'
   );
 }
 
-export function enterPlay() {
-  if (readItem(GAME_KEY)) resume();
-  else start();
-}
-
-/** @param {string} size */
-export function savedSizeMatches(size) {
-  try {
-    return String(JSON.parse(readItem(GAME_KEY)).size) === size;
-  } catch {
-    return true;
-  }
+export function showTitle() {
+  $('game-title').textContent = `${levelName($('bot-level').value)}, bàn ${app.n}×${app.n}`;
+  $('game-extra').textContent = app.handicap
+    ? `Chấp ${app.handicap} quân, komi ${String(app.komi).replace('.', ',')}.`
+    : `Komi ${String(app.komi).replace('.', ',')}.`;
 }

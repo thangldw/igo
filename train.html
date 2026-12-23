@@ -4,218 +4,233 @@
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src &#x27;self&#x27;; script-src &#x27;self&#x27;; style-src &#x27;self&#x27;; img-src &#x27;self&#x27; data:; font-src &#x27;self&#x27;; connect-src &#x27;self&#x27; https://online-go.com; worker-src &#x27;self&#x27;; manifest-src &#x27;self&#x27;; object-src &#x27;none&#x27;; base-uri &#x27;self&#x27;; form-action &#x27;self&#x27;"
+      content="default-src 'self'; script-src 'self' https://cloud.umami.is; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://online-go.com https://gateway.umami.is; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
     />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#1d4ed8" />
-    <title>Igo — Lộ trình luyện tới 3 dan</title>
-    <link rel="stylesheet" href="/css/icons.css?v=20260714" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#e6f4fb" />
+    <title>Igo: luyện tập với 210 thẻ cờ vây</title>
+    <meta
+      name="description"
+      content="210 bài tập cờ vây chia thành 7 bộ thẻ, mỗi ngày 5 thẻ, tự nhắc ôn đúng lúc."
+    />
     <link rel="stylesheet" href="/css/tokens.css?v=20261102b" />
-    <link rel="stylesheet" href="/css/site-shell.css?v=20261011vi" />
-    <link rel="stylesheet" href="/css/homepage.css?v=20261125-apps" />
-    <link rel="stylesheet" href="./style.css?v=dd1d8bccc33d" />
-    <link rel="stylesheet" href="./train.css?v=dd1d8bccc33d" />
     <link rel="stylesheet" href="/css/support-dialog.css?v=cfa422be" />
     <script defer src="/js/support-dialog.js?v=71aac8df"></script>
-    <link
-      rel="preload"
-      href="/assets/fonts/InterVariable.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
-    <link rel="stylesheet" href="./workspace.css?v=dd1d8bccc33d" />
+    <link rel="preload" href="./fonts/Itim-Regular.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="stylesheet" href="./style.css?v=ab003992fa1f" />
+    <link rel="stylesheet" href="./train.css?v=ab003992fa1f" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <script type="module" src="./register-sw.js?v=dd1d8bccc33d"></script>
+    <script type="module" src="./register-sw.js?v=ab003992fa1f"></script>
   </head>
-  <body class="site-page resume-home training-page">
+  <body data-support-shared>
     <a class="skip-link" href="#main">Bỏ qua menu, tới nội dung</a>
-    <header class="site-header home-header" id="siteHeader">
-      <div class="site-shell-inner">
-        <a class="site-brand" href="/" aria-label="Trang chủ Thang Luu"
-          ><span class="site-brand-mark" aria-hidden="true">t:&gt;</span><span>Thang Luu</span></a
-        >
-        <nav class="site-nav" aria-label="Điều hướng trang">
-          <a href="/apps/" data-site-nav="apps">Ứng dụng</a
-          ><a href="/community/" data-site-nav="community">Cộng đồng</a>
-        </nav>
-        <div class="header-actions"><span id="supportSlot"></span></div>
-      </div>
+    <header class="topbar">
+      <a class="logo" href="./" aria-label="Igo, về trang đầu">igo</a>
+      <nav class="tabs" aria-label="Các phần của Igo">
+        <a data-nav="learn" href="./index.html">Học</a>
+        <a data-nav="train" href="./train.html" aria-current="page">Luyện tập</a>
+        <a data-nav="play" href="./index.html?play=1">Chơi với máy</a>
+        <a data-nav="review" href="./review.html">Xem lại ván</a>
+      </nav>
     </header>
-    <div class="app-bar">
-      <div class="app-bar-inner">
-        <a class="brand app-owner-title" href="./" aria-label="Igo · trang bắt đầu"
-          >igo<span>囲碁</span></a
-        >
-        <nav class="app-steps" aria-label="Các bước học Igo">
-          <a data-nav="learn" href="./index.html"
-            ><span class="step-num" aria-hidden="true">1</span>Học cách chơi</a
-          ><a data-nav="train" href="./train.html" aria-current="page"
-            ><span class="step-num" aria-hidden="true">2</span>Luyện bài tập</a
-          ><a data-nav="play" href="./index.html?play=1"
-            ><span class="step-num" aria-hidden="true">3</span>Chơi với máy</a
-          ><a data-nav="review" href="./review.html"
-            ><span class="step-num" aria-hidden="true">4</span>Xem lại ván</a
-          >
-        </nav>
-      </div>
-    </div>
-    <main class="train-main" id="main" tabindex="-1">
-      <aside class="path">
-        <h1 class="page-title">Luyện bài tập</h1>
-        <p>Chọn một trong 7 chặng theo kỹ năng. Chưa biết luật thì làm bước 1 trước.</p>
-        <p class="rank-context">
-          Hướng tới 3 dan nghiệp dư. Hạng ghi ở mỗi chặng là mục tiêu học, chưa xác nhận sức chơi.
-        </p>
-        <label class="mobile-picker" for="stage-select"
-          >Chọn chặng luyện<select id="stage-select"></select
+    <main id="main" tabindex="-1">
+      <section data-screen="home" class="wrap" hidden>
+        <div class="today">
+          <div class="deck-head">
+            <h1 id="today-title"></h1>
+            <p id="today-line"></p>
+          </div>
+          <ol class="deck today-deck" id="today-cards"></ol>
+          <a class="btn" id="today-start" href="?mode=today">Bắt đầu</a>
+        </div>
+        <div class="extras">
+          <div class="panel">
+            <h2>Bài của ngày</h2>
+            <p id="daily-title"></p>
+            <a class="btn2" id="daily-open" href="?"></a>
+          </div>
+          <form class="panel" id="test-form">
+            <h2>Kiểm tra 10 bài</h2>
+            <label for="test-stage"
+              >Bộ thẻ
+              <select id="test-stage"></select
+            ></label>
+            <button class="btn2" type="submit">Làm bài kiểm tra</button>
+          </form>
+        </div>
+        <h2 class="gap">7 bộ thẻ</h2>
+        <ol class="stages" id="stages"></ol>
+        <details class="panel gap" id="progress">
+          <summary>Tiến bộ của bạn</summary>
+          <div id="level"></div>
+          <p id="total"></p>
+          <div id="activity"></div>
+          <details>
+            <summary>Chủ đề mạnh, yếu</summary>
+            <div id="topic-stats"></div>
+          </details>
+          <details class="journal">
+            <summary>Nhật ký ván đấu</summary>
+            <p>
+              Chơi với người thật giúp bạn tiến bộ nhanh nhất, ví dụ trên
+              <a href="https://online-go.com/" target="_blank" rel="noopener">Online Go Server</a>.
+              Sau mỗi ván, ghi lại một điều cần sửa.
+            </p>
+            <form id="game-form">
+              <label
+                >Link ván (không bắt buộc)<input
+                  id="game-url"
+                  type="url"
+                  placeholder="https://online-go.com/game/…" /></label
+              ><label
+                >Một sai lầm và cách sửa<textarea
+                  id="game-note"
+                  required
+                  maxlength="1000"
+                  rows="3"
+                  placeholder="Ở nước nào? Tôi đã bỏ sót đáp trả nào?"
+                ></textarea></label
+              ><button class="btn2" type="submit">Lưu nhật ký</button>
+            </form>
+            <p id="journal-status" role="status"></p>
+            <div id="game-list"></div>
+          </details>
+          <details class="backup-panel">
+            <summary>Sao lưu</summary>
+            <p>Xuất ra file để giữ hoặc chuyển sang máy khác. Nhập file sẽ thay dữ liệu hiện có.</p>
+            <div class="actions">
+              <button class="btn2" id="backup-export" type="button">Xuất ra file</button
+              ><label class="btn2 file"
+                >Nhập từ file<input id="backup-import" type="file" accept=".json,application/json"
+              /></label>
+            </div>
+            <p id="backup-status" role="status"></p>
+          </details>
+          <details>
+            <summary>Cách tính tiến bộ</summary>
+            <p>
+              Đã giải: hoàn thành bài. Tự giải: không sai, không gợi ý. Nhớ lâu: tự giải ở ít nhất
+              hai ngày khác nhau, không có lần sai xen giữa. Bài sai được nhắc lại ngay; bài tự giải
+              được nhắc lại sau 1, 3, 7, 14 rồi 30 ngày.
+            </p>
+            <p>
+              Hạng ghi ở mỗi bộ thẻ là mục tiêu học, chưa xác nhận sức chơi. Muốn biết hạng thật,
+              hãy đấu với người có hạng.
+              <a href="https://www.britgo.org/about/rating" target="_blank" rel="noopener"
+                >Kyu, dan là gì?</a
+              >
+            </p>
+          </details>
+          <p id="storage-status">Lưu trên trình duyệt này.</p>
+        </details>
+      </section>
+
+      <section data-screen="deck" class="wrap" hidden>
+        <a class="quiet back-link" href="?">Tất cả bộ thẻ</a>
+        <h1 id="deck-title"></h1>
+        <p id="deck-focus"></p>
+        <div class="go gap">
+          <a class="btn" id="deck-start" href="?"></a>
+          <a class="btn2" id="deck-review" href="?"></a>
+          <a class="btn2" id="deck-test" href="?">Kiểm tra 10 bài</a>
+        </div>
+        <label class="topic-filter" for="topic"
+          >Chủ đề
+          <select id="topic"></select
         ></label>
-        <nav id="stages" aria-label="Chọn chặng luyện"></nav>
-        <div class="training-total" id="total"></div>
-        <small id="storage-status">Tiến độ lưu trên trình duyệt này.</small>
-        <details class="rank-note">
-          <summary>Cách đo tiến bộ</summary>
-          <p>
-            Đã giải: hoàn thành bài. Tự giải: không sai, không gợi ý. Nhớ qua nhiều ngày: tự giải ở
-            ít nhất hai ngày khác nhau, không có lần sai xen giữa. Các chỉ số này không phải điểm
-            xếp hạng. Để xác nhận hạng 3 dan nghiệp dư, cần đối chiếu kết quả thi đấu với người có
-            hạng.
-          </p>
-        </details>
-        <details class="topic-panel" id="topic-panel" open>
-          <summary>Chủ đề mạnh/yếu</summary>
-          <div id="topic-stats"></div>
-        </details>
-        <details class="backup-panel">
-          <summary>Sao lưu</summary>
-          <p>Xuất file JSON để giữ hoặc chuyển sang máy khác. Nhập file sẽ thay dữ liệu hiện có.</p>
-          <div class="backup-actions">
-            <button id="backup-export" type="button">Xuất ra file</button
-            ><label class="file-button"
-              >Nhập từ file<input id="backup-import" type="file" accept=".json,application/json"
-            /></label>
-          </div>
-          <p id="backup-status" role="status"></p>
-        </details>
-      </aside>
-      <section class="workspace">
-        <div class="study-modes" role="group" aria-label="Chế độ luyện">
-          <button id="mode-today" aria-pressed="false">Hôm nay</button
-          ><button id="mode-practice" aria-pressed="true">Làm bài mới</button
-          ><button id="mode-review" aria-pressed="false">Ôn bài cần nhớ</button
-          ><button id="mode-test" aria-pressed="false">Kiểm tra 10 bài</button>
+        <ul class="legend" aria-label="Ý nghĩa dấu trên thẻ">
+          <li><i class="mark">✓</i> Đã giải</li>
+          <li><i class="mark gold">✓</i> Tự giải</li>
+          <li><i class="mark gold">★</i> Nhớ lâu</li>
+          <li><i class="mark due">↻</i> Cần ôn</li>
+        </ul>
+        <ol class="deck" id="deck"></ol>
+        <p class="panel gap">
+          <strong>Chơi thêm ngoài thẻ.</strong> <span id="stage-practice"></span>
+        </p>
+      </section>
+
+      <section data-screen="solve" class="desk" hidden>
+        <div class="bar">
+          <button class="close" type="button" data-leave aria-label="Đóng, về bộ thẻ">✕</button>
+          <ol class="chain" id="session-dots" aria-hidden="true"></ol>
+          <span id="session-count"></span>
+          <button class="quiet" id="hint" type="button">Gợi ý</button>
         </div>
-        <p id="mode-help" class="mode-help"></p>
-        <section id="today" class="today-card" aria-label="Hôm nay" hidden></section>
-        <div class="problem-tools">
-          <label
-            >Chủ đề<select id="topic">
-              <option>Tất cả</option>
-            </select></label
-          ><label>Chọn bài<select id="problem-select"></select></label>
-        </div>
-        <div class="board-heading">
-          <div>
-            <div class="eyebrow" id="chapter"></div>
-            <h2 id="title">Đang tải bài tập…</h2>
+        <div class="play" id="stage">
+          <div class="intro">
+            <h1 id="title"></h1>
+            <div class="talk">
+              <span id="face"></span>
+              <p class="say" id="objective"></p>
+            </div>
           </div>
-          <span id="board-size" class="pill"></span>
-        </div>
-        <div class="stage">
-          <div class="stage-board">
-            <div id="play-surface" class="play-surface">
-              <div id="board" role="group" aria-label="Bàn bài tập"></div>
+          <div class="goban real" id="board" role="group" aria-label="Bàn bài tập"></div>
+          <div class="under">
+            <div class="status"><span id="turn" role="status"></span><span id="depth"></span></div>
+            <div id="answers" class="answers"></div>
+            <p id="feedback" role="status" aria-live="polite"></p>
+            <div id="won" class="won" hidden>
+              <div id="won-card"></div>
+              <div>
+                <h2 id="won-title"></h2>
+                <p id="attempt-status"></p>
+              </div>
             </div>
-            <div class="board-footer"><span id="turn"></span><span id="depth"></span></div>
-          </div>
-          <div class="stage-panel">
-            <p id="objective"></p>
-            <details id="terms" class="term-help"></details>
-            <div id="concept" class="concept" hidden></div>
-            <div id="variation" hidden>
-              <h3>Chuỗi đã chơi</h3>
-              <div id="move-list"></div>
-              <button id="live-position">Trở lại thế hiện tại</button>
+            <div class="actions">
+              <button id="next" type="button"></button>
+              <button class="btn2" id="retry" type="button">Thử lại</button>
             </div>
-            <div id="answers"></div>
-            <div id="reading-controls" class="reading-controls">
-              <button id="puzzle-pass">Bỏ lượt đen</button
-              ><label><input type="checkbox" id="inspect" /> Xem khí (tính là gợi ý)</label>
-            </div>
-            <div id="feedback" role="status" aria-live="polite"></div>
-            <div
-              class="training-actions board-actions"
-              role="toolbar"
-              aria-label="Thao tác bài tập"
-            >
-              <button id="previous" aria-label="Bài trước">
-                ←<span class="label-wide"> Bài trước</span></button
-              ><button id="hint">Gợi ý</button><button id="solution">Xem lời giải</button
-              ><button id="retry">Thử lại</button
-              ><button id="next" class="primary">Bài tiếp theo →</button>
-            </div>
-            <p id="attempt-status"></p>
-            <details id="explanation-wrap" hidden>
-              <summary>Vì sao đáp án đúng?</summary>
+            <div class="panel" id="explanation-wrap" hidden>
+              <h2>Vì sao?</h2>
               <p id="explanation"></p>
+            </div>
+            <div class="panel" id="variation" hidden>
+              <h2>Chuỗi đã chơi</h2>
+              <div id="move-list" class="moves"></div>
+              <button class="btn2" id="live-position" type="button">Trở lại thế hiện tại</button>
+            </div>
+            <details class="panel" id="puzzle-more">
+              <summary>Thêm</summary>
+              <div class="actions">
+                <button class="btn2" id="solution" type="button">Xem lời giải</button>
+                <button class="btn2" id="puzzle-pass" type="button">Bỏ lượt đen</button>
+                <button class="btn2" id="previous" type="button">Thẻ trước</button>
+              </div>
+              <label class="check" id="inspect-row"
+                ><input type="checkbox" id="inspect" /> Xem khí khi chạm vào quân (tính là gợi
+                ý)</label
+              >
+              <p id="tip"></p>
             </details>
-            <section id="test-result" hidden aria-live="polite"></section>
-            <aside class="guide">
-              <div class="eyebrow">PHÒNG LUYỆN</div>
-              <h3 id="guide-title"></h3>
-              <p id="stage-focus"></p>
-              <div class="note">
-                <span id="proof-label">CÁCH LUYỆN</span>
-                <p id="tip"></p>
-              </div>
-              <div class="glossary">
-                <a href="https://www.britgo.org/about/rating" target="_blank" rel="noopener"
-                  >Kyu/dan và sức chơi ↗</a
-                >
-              </div>
-            </aside>
+            <details id="terms" class="terms"></details>
           </div>
         </div>
       </section>
-      <section class="practice-plan">
-        <div class="eyebrow">KẾT HỢP THỰC CHIẾN</div>
-        <p id="stage-practice"></p>
-        <a href="https://online-go.com/" target="_blank" rel="noopener"
-          >Chơi với người trên OGS ↗</a
-        >
-        <details>
-          <summary>Ghi điều cần sửa sau một ván</summary>
-          <form id="game-form">
-            <label
-              >Link ván (không bắt buộc)<input
-                id="game-url"
-                type="url"
-                placeholder="https://online-go.com/game/…" /></label
-            ><label
-              >Một sai lầm và cách sửa<textarea
-                id="game-note"
-                required
-                maxlength="1000"
-                rows="3"
-                placeholder="Ở nước nào? Tôi đã bỏ sót đáp trả nào?"
-              ></textarea></label
-            ><button type="submit">Lưu nhật ký</button>
-          </form>
-          <p id="journal-status" role="status"></p>
-          <div id="game-list"></div>
-        </details>
-        <small>Nhật ký do bạn tự ghi, lưu tại máy; không xác nhận đẳng.</small>
+
+      <section data-screen="done" class="finish" hidden>
+        <div id="done-face"></div>
+        <h1 id="done-title">Đang tải thẻ…</h1>
+        <p id="test-result"></p>
+        <div class="go">
+          <a class="btn" id="done-primary" href="?">Về trang luyện tập</a>
+          <a class="btn2" id="done-secondary" href="?" hidden></a>
+        </div>
       </section>
     </main>
-
-    <footer class="home-foot">
-      <p class="footer-signature">
-        <span>Làm việc bằng sự tận tâm, vững vàng, tự do</span>
-        <span>© <span data-footer-year>2026</span> Thang Luu</span>
+    <footer class="foot">
+      <p>
+        Miễn phí, không cần tài khoản. Tiến độ lưu trên trình duyệt này. Igo đếm lượt dùng ẩn danh,
+        không gửi nước đi hay ghi chú của bạn.
+      </p>
+      <p>
+        © <span data-footer-year>2026</span> <a href="/">Thang Luu</a>
+        <a href="/apps/">Ứng dụng khác</a>
+        <button class="quiet" type="button" data-support-open hidden>Ủng hộ</button>
       </p>
     </footer>
-    <script defer src="./footer.js?v=dd1d8bccc33d"></script>
-    <script type="module" src="./train.js?v=dd1d8bccc33d"></script>
+    <script type="module" src="./footer.js?v=ab003992fa1f"></script>
+    <script type="module" src="./train.js?v=ab003992fa1f"></script>
   </body>
 </html>
