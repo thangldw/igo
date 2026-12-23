@@ -564,3 +564,18 @@ test.describe('service worker', () => {
     await context.setOffline(false);
   });
 });
+
+test('the home title stays on one line', async ({ page }) => {
+  for (const width of [320, 375, 430, 760, 768, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/');
+    const title = page.locator('#home-title');
+    await expect(title).toHaveText('Giải một thế cờ, lật một thẻ');
+    const lines = await title.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+    });
+    expect(lines, `${width}px`).toBe(1);
+  }
+});
