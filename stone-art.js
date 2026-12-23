@@ -5,9 +5,9 @@
 
 const EXTRAS = /** @type {Record<string, string>} */ ({
   glasses:
-    '<g fill="none" stroke="#2456b8" stroke-width="5"><circle cx="33" cy="45" r="13"/><circle cx="67" cy="45" r="13"/><path d="M46 45h8"/></g>',
+    '<g fill="none" stroke="#2456b8" stroke-width="5"><circle cx="30" cy="50" r="16"/><circle cx="70" cy="50" r="16"/><path d="M46 49q4-4 8 0"/></g>',
   brows:
-    '<path d="M22 28l19 7M78 28l-19 7" stroke="#1c2b2a" stroke-width="6" stroke-linecap="round"/>',
+    '<path d="M19 29l19 6M81 29l-19 6" stroke="#1c2b2a" stroke-width="6" stroke-linecap="round"/>',
   crown:
     '<path d="M27 15l5-19 12 10 6-15 6 15 12-10 5 19z" fill="#ffc400" stroke="#8a5a1c" stroke-width="3" stroke-linejoin="round"/>',
   antenna:
@@ -21,27 +21,49 @@ const EXTRAS = /** @type {Record<string, string>} */ ({
 export function stoneSvg(color, mood = 'plain', cls = '', extras = []) {
   const black = color === 1,
     ink = black ? '#fff' : '#1c2b2a';
+  const eye = (/** @type {number} */ x) =>
+    (black ? `<ellipse cx="${x}" cy="50" rx="10.8" ry="12.8" fill="#fff"/>` : '') +
+    `<ellipse cx="${x}" cy="51" rx="9" ry="11" fill="#1c2b2a"/>` +
+    `<circle cx="${x + 2.5}" cy="46.5" r="4.2" fill="#fff"/><circle cx="${x - 2.5}" cy="55.5" r="2.2" fill="#fff"/>`;
   const eyes =
     mood === 'cheer'
-      ? `<path d="M27 47q6-9 12 0M61 47q6-9 12 0" fill="none" stroke="${ink}" stroke-width="5" stroke-linecap="round"/>`
-      : `<circle cx="33" cy="45" r="6" fill="${ink}"/><circle cx="67" cy="45" r="6" fill="${ink}"/>`;
+      ? `<path d="M21 53q9-14 18 0M61 53q9-14 18 0" fill="none" stroke="${ink}" stroke-width="5" stroke-linecap="round"/>`
+      : `<g class="eyes">${eye(30)}${eye(70)}</g>`;
   const mouth =
     mood === 'worry'
-      ? 'M40 67q10-9 20 0'
+      ? 'M45 68q5-6 10 0'
       : mood === 'cheer'
-        ? 'M37 58q13 20 26 0z'
-        : 'M40 60q10 10 20 0';
+        ? 'M42 59q8 19 16 0z'
+        : 'M43 61q3.5 6 7 0 3.5 6 7 0';
   const face =
     mood === 'plain'
       ? ''
-      : `${eyes}<path d="${mouth}" fill="${mood === 'cheer' ? '#ff8f7a' : 'none'}" stroke="${ink}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>` +
-        '<ellipse cx="23" cy="58" rx="7" ry="4.5" fill="#ff8f7a"/><ellipse cx="77" cy="58" rx="7" ry="4.5" fill="#ff8f7a"/>' +
-        (mood === 'worry' ? '<path d="M83 17q9 13 0 17-9-4 0-17z" fill="#59b4e8"/>' : '');
+      : `${eyes}<path d="${mouth}" fill="${mood === 'cheer' ? '#ff7d8c' : 'none'}" stroke="${ink}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>` +
+        '<ellipse cx="17" cy="66" rx="8" ry="5" fill="#ff8f9c"/><ellipse cx="83" cy="66" rx="8" ry="5" fill="#ff8f9c"/>' +
+        (mood === 'worry' ? '<path d="M85 14q9 13 0 17-9-4 0-17z" fill="#59b4e8"/>' : '');
   return (
     `<svg class="kuro ${cls}" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="53" r="46" fill="#0003"/>` +
     `<circle cx="50" cy="49" r="46" fill="${black ? '#1c2b2a' : '#fff'}"/>` +
     `<path d="M19 30a37 37 0 0 1 20-16" fill="none" stroke="${black ? '#5a6b69' : '#dfe4de'}" stroke-width="6" stroke-linecap="round"/>` +
     `${face}${extras.map((x) => EXTRAS[x]).join('')}</svg>`
+  );
+}
+
+/**
+ * Kuro as the guide: the black stone with a sprout, little arms and feet. Stones on a board stay
+ * plain circles so that positions are easy to read.
+ * @param {Mood} mood @param {string} [cls]
+ */
+export function kuroSvg(mood, cls = '') {
+  const up = mood === 'cheer',
+    limb = 'fill="none" stroke="#1c2b2a" stroke-width="10" stroke-linecap="round"';
+  const body = stoneSvg(1, mood).replace('<svg class="kuro "', '<svg width="100" height="100"');
+  return (
+    `<svg class="kuro ${cls}" viewBox="-12 -24 124 132" aria-hidden="true">` +
+    '<ellipse cx="34" cy="98" rx="13" ry="7" fill="#1c2b2a"/><ellipse cx="66" cy="98" rx="13" ry="7" fill="#1c2b2a"/>' +
+    `<path d="${up ? 'M9 40L-4 24M91 40l13-16' : 'M8 66l-10 9M92 66l10 9'}" ${limb}/>${body}` +
+    '<g class="sprout"><path d="M50 5q-1-8 0-13" fill="none" stroke="#3f8f4f" stroke-width="4" stroke-linecap="round"/>' +
+    '<path d="M50-7q-3-15-21-13 2 15 21 13z" fill="#6cc46f"/><path d="M50-7q3-13 18-12-1 14-18 12z" fill="#8ddb80"/></g></svg>'
   );
 }
 

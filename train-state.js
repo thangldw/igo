@@ -2,7 +2,7 @@
 
 import { storageStatusText } from './train-view.js';
 import { createReadingClient } from './reading-client.js';
-import { stoneSvg } from './stone-art.js';
+import { kuroSvg } from './stone-art.js';
 import { saveStudy } from './study-storage.js';
 import { coordinate as boardCoordinate } from './board-view.js';
 
@@ -74,7 +74,7 @@ const MOOD = /** @type {Record<string, import('./stone-art.js').Mood>} */ ({
 export function feedback(text, type = '') {
   $('feedback').textContent = text;
   $('feedback').className = type;
-  $('face').innerHTML = stoneSvg(1, MOOD[type] || 'happy');
+  $('face').innerHTML = kuroSvg(MOOD[type] || 'happy');
 }
 
 export function save() {

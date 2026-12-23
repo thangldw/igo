@@ -23,7 +23,7 @@
   align-items: center;
   padding: 14px 20px 14px 14px;
   border-radius: 20px;
-  background: var(--night-2);
+  background: var(--igo-panel);
   text-align: left;
   line-height: 1.4;
 }
@@ -31,7 +31,7 @@
   cursor: pointer;
 }
 .way:is(button, label):hover {
-  background: var(--back);
+  background: var(--well);
 }
 .way b {
   display: block;
@@ -40,7 +40,7 @@
 .way small {
   display: block;
   margin-top: 4px;
-  color: var(--soft);
+  color: var(--igo-soft);
   font-size: 15px;
 }
 .way-art {
@@ -58,7 +58,7 @@
   background: var(--pink);
   color: var(--on-pink);
 }
-.main-way:hover {
+.main-way.main-way:hover {
   background: #ff7ca3;
 }
 .main-way small {
@@ -74,7 +74,7 @@
   cursor: pointer;
 }
 .way:has(input[type='file']:focus-visible) {
-  outline: 3px solid var(--gold);
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 .ogs-row {
@@ -115,7 +115,7 @@
   gap: 6px;
   padding: 6px;
   border-radius: 28px;
-  background: var(--night-deep);
+  background: var(--well);
 }
 .switch button {
   min-height: 46px;
@@ -123,8 +123,8 @@
   font-weight: 600;
 }
 .switch [aria-selected='true'] {
-  background: #fff;
-  color: var(--card-ink);
+  background: var(--back);
+  color: #fff;
 }
 #note-form {
   display: grid;

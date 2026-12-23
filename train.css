@@ -49,12 +49,13 @@
   height: 100%;
   padding: 14px 18px 14px 14px;
   border-radius: 20px;
-  background: var(--night-2);
+  background: var(--igo-panel);
   text-decoration: none;
   line-height: 1.35;
 }
 .stage-card:hover {
   background: var(--back);
+  color: #fff;
 }
 .stage-card b {
   display: block;
@@ -62,7 +63,7 @@
 }
 .stage-card small {
   display: block;
-  color: var(--soft);
+  color: var(--igo-soft);
   font-size: 14px;
 }
 .stage-card:hover small {
@@ -77,8 +78,8 @@
   background: #fff;
   color: var(--card-ink);
   box-shadow:
-    5px 4px 0 #8f80e6,
-    10px 8px 0 #6a5dc4;
+    5px 4px 0 #9a8df0,
+    10px 8px 0 #7a6bd6;
   font: 400 34px/1 var(--title);
 }
 progress {
@@ -89,16 +90,16 @@ progress {
   border: 0;
   border-radius: 5px;
   overflow: hidden;
-  background: var(--night-deep);
+  background: var(--well);
 }
 progress::-webkit-progress-bar {
-  background: var(--night-deep);
+  background: var(--well);
 }
 progress::-webkit-progress-value {
-  background: var(--gold);
+  background: var(--pink);
 }
 progress::-moz-progress-bar {
-  background: var(--gold);
+  background: var(--pink);
 }
 
 /* Card marks: solved, solved alone (gold edge), remembered (gold edge and star), due */
@@ -125,7 +126,7 @@ progress::-moz-progress-bar {
   gap: 8px 20px;
   margin: 0 0 16px;
   padding: 0;
-  color: var(--soft);
+  color: var(--igo-soft);
   font-size: 15px;
 }
 .legend li {
@@ -146,7 +147,7 @@ progress::-moz-progress-bar {
 }
 #deck-focus {
   margin-top: 6px;
-  color: var(--soft);
+  color: var(--igo-soft);
 }
 
 /* Progress */
@@ -160,12 +161,12 @@ progress::-moz-progress-bar {
   height: 12px;
   border-radius: 6px;
   overflow: hidden;
-  background: var(--night-deep);
+  background: var(--well);
 }
 .level-bar i {
   display: block;
   height: 100%;
-  background: var(--gold);
+  background: var(--pink);
 }
 .badge-row {
   list-style: none;
@@ -181,7 +182,7 @@ progress::-moz-progress-bar {
   display: grid;
   place-items: center;
   border-radius: 14px;
-  background: var(--night);
+  background: var(--igo-page);
   font-size: 24px;
   filter: grayscale(1);
   opacity: 0.55;
@@ -200,13 +201,13 @@ progress::-moz-progress-bar {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #6a5dc4;
+  background: var(--dot);
 }
 .week-dots i.on {
   background: var(--gold);
 }
 .week-dots i.today {
-  box-shadow: 0 0 0 3px #fff;
+  box-shadow: 0 0 0 3px var(--back);
 }
 .heat-grid {
   display: grid;
@@ -218,20 +219,20 @@ progress::-moz-progress-bar {
 }
 .heat-grid i {
   border-radius: 4px;
-  background: var(--night);
+  background: var(--igo-page);
 }
 .heat-grid .l-1 {
   background: none;
 }
 .heat-grid .l1 {
-  background: #8a6f3c;
+  background: #c9c0f5;
 }
 .heat-grid .l2 {
-  background: #c29a45;
+  background: #9486e2;
 }
 .heat-grid .l3,
 .heat-grid .l4 {
-  background: var(--gold);
+  background: var(--back);
 }
 .topic-row {
   display: block;
@@ -242,7 +243,7 @@ progress::-moz-progress-bar {
   text-align: left;
 }
 .topic-row:hover {
-  background: var(--back);
+  background: var(--well);
 }
 .topic-row span:first-child {
   display: flex;
@@ -251,7 +252,7 @@ progress::-moz-progress-bar {
 }
 .topic-row.weak small::before {
   content: 'Cần luyện, ';
-  color: var(--gold);
+  color: var(--note);
 }
 .topic-bar {
   display: block;
@@ -259,12 +260,12 @@ progress::-moz-progress-bar {
   margin-top: 6px;
   border-radius: 4px;
   overflow: hidden;
-  background: var(--night-deep);
+  background: var(--well);
 }
 .topic-bar i {
   display: block;
   height: 100%;
-  background: var(--gold);
+  background: var(--pink);
 }
 #game-form {
   display: grid;
@@ -276,7 +277,7 @@ progress::-moz-progress-bar {
 }
 .game-item {
   padding: 12px 0;
-  border-top: 1px solid #6a5dc4;
+  border-top: 1px solid var(--dot);
 }
 .game-item p {
   white-space: pre-wrap;
@@ -298,11 +299,11 @@ progress::-moz-progress-bar {
   cursor: pointer;
 }
 .file:focus-within {
-  outline: 3px solid var(--gold);
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 #storage-status {
-  color: var(--soft);
+  color: var(--igo-soft);
   font-size: 14px;
 }
 .cheer {
@@ -329,7 +330,7 @@ progress::-moz-progress-bar {
 /* Solving */
 .session-count {
   flex: 1;
-  color: var(--soft);
+  color: var(--igo-soft);
   font-weight: 600;
 }
 #objective,
@@ -384,13 +385,13 @@ progress::-moz-progress-bar {
 .moves button {
   min-height: 44px;
   padding: 4px 14px;
-  border: 2px solid #8f80e6;
+  border: 2px solid var(--igo-line);
   border-radius: 22px;
   font-size: 15px;
 }
 .moves [aria-pressed='true'] {
-  background: #fff;
-  color: var(--card-ink);
+  background: var(--back);
+  color: #fff;
 }
 
 @media (max-width: 760px) {

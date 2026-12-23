@@ -22,7 +22,7 @@ import {
 import { $, app, message, pointName } from './play-state.js';
 import { playGameMove, toggleDeadGroup } from './game-flow.js';
 import { feel } from './game-feel.js';
-import { stoneSvg } from './stone-art.js';
+import { kuroSvg } from './stone-art.js';
 import { inviteHtml } from './support.js';
 
 function scoreDetails() {
@@ -44,7 +44,7 @@ function scoreDetails() {
 /** The card shown once the score is settled. */
 function showResult() {
   const won = app.result.startsWith('B');
-  $('result-face').innerHTML = stoneSvg(1, won ? 'cheer' : 'happy');
+  $('result-face').innerHTML = kuroSvg(won ? 'cheer' : 'happy');
   $('result-title').textContent = won
     ? 'Bạn thắng rồi!'
     : app.result === '0'

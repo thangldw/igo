@@ -3,7 +3,7 @@ import { empty, group, move } from './engine.js';
 import { colorName, coordinate, createPoint, appendEdgeLabels } from './board-view.js';
 import { lessonNotes, openingLine } from './lesson-notes.js';
 import { renderTerms } from './terms.js';
-import { stoneSvg } from './stone-art.js';
+import { stoneSvg, kuroSvg } from './stone-art.js';
 
 const N = 5;
 const CENTRE = 12;
@@ -61,7 +61,7 @@ export function openLesson(root, lesson, options) {
   /** @param {string} text @param {import('./stone-art.js').Mood} [mood] */
   const talk = (text, mood = 'happy') => {
     $('say').textContent = text;
-    $('face').innerHTML = stoneSvg(1, mood, mood === 'worry' ? 'shake' : '');
+    $('face').innerHTML = kuroSvg(mood, mood === 'worry' ? 'shake' : '');
   };
   const goals = () =>
     lesson.kind === 'sequence'

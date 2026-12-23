@@ -4,7 +4,7 @@
 import { empty } from './engine.js';
 import { stages } from './curriculum.js';
 import { renderTerms } from './terms.js';
-import { stoneSvg } from './stone-art.js';
+import { kuroSvg } from './stone-art.js';
 import {
   STAGE_LABELS,
   cardState,
@@ -310,7 +310,7 @@ function finish() {
     first = ['Xem bộ thẻ này', { stage }];
     if (nextStage) second = [`Sang bộ ${STAGE_LABELS[nextStage.id]}`, { stage: nextStage.id }];
   }
-  $('done-face').innerHTML = stoneSvg(1, solved ? 'cheer' : 'happy');
+  $('done-face').innerHTML = kuroSvg(solved ? 'cheer' : 'happy');
   $('done-title').textContent = title;
   $('test-result').textContent = text;
   $('done-primary').textContent = first[0];

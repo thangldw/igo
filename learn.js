@@ -5,7 +5,7 @@ import { deckBlurb, lessonNotes } from './lesson-notes.js';
 import { faceDown, faceUp, tint } from './cards.js';
 import { loadLessonId, loadProgress, saveLessonId, saveProgress } from './lesson-storage.js';
 import { openLesson } from './lesson-screen.js';
-import { positionSvg, stoneSvg } from './stone-art.js';
+import { positionSvg, kuroSvg } from './stone-art.js';
 import { inviteHtml } from './support.js';
 import { track } from './metrics.js';
 import { show } from './screens.js';
@@ -70,7 +70,7 @@ export function showHome() {
           if (isDone(l.id))
             return `<li><button class="spot" type="button" data-card="${l.id}" aria-label="Thẻ ${i + 1}: ${l.title}, đã lật">${cardOf(l)}</button></li>`;
           const isNext = l === next;
-          return `<li><a class="spot" href="?lesson=${l.id}" aria-label="Thẻ ${i + 1}: ${l.title}, ${isNext ? 'lật thẻ này' : 'chưa lật'}">${faceDown({ picture: isNext ? stoneSvg(1, 'cheer') : i + 1, title: l.title, line: isNext ? 'Lật thẻ này' : '', cls: isNext ? 'next' : '' })}</a></li>`;
+          return `<li><a class="spot" href="?lesson=${l.id}" aria-label="Thẻ ${i + 1}: ${l.title}, ${isNext ? 'lật thẻ này' : 'chưa lật'}">${faceDown({ picture: isNext ? kuroSvg('cheer') : i + 1, title: l.title, line: isNext ? 'Lật thẻ này' : '', cls: isNext ? 'next' : '' })}</a></li>`;
         })
         .join('');
       return `<section class="deck-block" id="deck-${level.id}" tabindex="-1"><div class="deck-head"><h2>Bộ ${level.name}</h2><p>${deckBlurb[level.id]} Đã lật ${turned} trên ${deck.length}.</p></div><ol class="deck">${items}</ol></section>`;
@@ -137,7 +137,7 @@ export function showDeckDone(id) {
     : at === 0
       ? 'Bạn đã biết đặt quân, đếm khí, bắt quân, cứu quân và vây đất. Vậy là đủ cho ván đầu tiên.'
       : 'Giờ là lúc thử những gì vừa học trong một ván thật.';
-  $('deck-face').innerHTML = stoneSvg(1, 'cheer');
+  $('deck-face').innerHTML = kuroSvg('cheer');
   const on = $('deck-next');
   on.textContent = missing.length
     ? `Lật thẻ: ${missing[0].title}`
@@ -164,7 +164,7 @@ export function initLearn() {
     cardOf(lessons[4]) +
     faceUp({
       tint: tint(0),
-      picture: stoneSvg(1, 'cheer'),
+      picture: kuroSvg('cheer'),
       title: 'Kuro',
       line: 'Bạn cùng học',
     });
