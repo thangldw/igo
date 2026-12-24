@@ -3,5 +3,5 @@ import './support.js';
 import { startMetrics } from './metrics.js';
 
 const year = document.querySelector('[data-footer-year]');
-if (year) year.textContent = String(new Date().getFullYear());
+if (year) year.textContent = String(Math.max(2027, new Date().getFullYear()));
 startMetrics();

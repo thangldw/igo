@@ -44,7 +44,7 @@ test('the footer is the one-line signature linking to the author, and offers sup
     assert.ok(foot.querySelector('a[href="https://thangldw.github.io/"]'), f);
     assert.equal(
       foot.querySelector('.signature').textContent.replace(/\s+/g, ' ').trim(),
-      'Crafted with care, stay steadfast, stay free © 2026 Thang Luu',
+      'Crafted with care, stay steadfast, stay free © 2027 Thang Luu',
       f
     );
   }
