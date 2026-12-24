@@ -186,6 +186,20 @@ main {
   min-height: 44px;
   margin-right: 16px;
 }
+.foot .signature {
+  text-align: center;
+  white-space: nowrap;
+  font-size: min(14px, 2.8vw);
+}
+.foot .signature a {
+  display: inline;
+  min-height: 0;
+  margin: 0;
+  color: inherit;
+}
+.foot p:last-child {
+  text-align: center;
+}
 /* Solving and playing hide everything but the close button. */
 body:is([data-at='lesson'], [data-at='game'], [data-at='solve']) :is(.topbar, .foot) {
   display: none;

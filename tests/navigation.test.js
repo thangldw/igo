@@ -34,15 +34,19 @@ test('each page marks exactly its own item as current', () => {
     );
 });
 
-test('the footer links to the author, offers support and discloses anonymous counting', () => {
+test('the footer is the one-line signature linking to the author, and offers support', () => {
   for (const f of Object.keys(PAGES)) {
     const d = doc(f),
       foot = d.querySelector('footer');
     assert.ok(d.body.hasAttribute('data-support-shared'), f);
     assert.equal(d.querySelectorAll('[data-support-open]').length, 1, f);
     assert.ok(foot.querySelector('[data-support-open]'), f);
-    assert.ok(foot.querySelector('a[href="/"]'), f);
-    assert.match(foot.textContent, /đếm lượt dùng ẩn danh/, f);
+    assert.ok(foot.querySelector('a[href="https://thangldw.github.io/"]'), f);
+    assert.equal(
+      foot.querySelector('.signature').textContent.replace(/\s+/g, ' ').trim(),
+      'Crafted with care, stay steadfast, stay free © 2026 Thang Luu',
+      f
+    );
   }
 });
 
