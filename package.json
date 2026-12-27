@@ -10,6 +10,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "e2e": "playwright test",
+    "e2e:all": "ALL_BROWSERS=1 playwright test",
     "check": "npm run lint && npm run typecheck && npm run format:check && npm test",
     "typecheck": "tsc -p ."
   },

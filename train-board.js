@@ -11,6 +11,7 @@ import {
   appendStone,
   appendEdgeLabels,
 } from './board-view.js';
+import { LETTERS } from './board-problems.js';
 import { $, coordinate, train } from './train-state.js';
 import { selectPoint } from './train-play.js';
 
@@ -38,10 +39,12 @@ export function draw() {
       train.viewStep < 0 && i === train.hinted ? 'hinted' : '',
       i === train.pending ? 'pending-point' : ''
     );
-    if (train.puzzle.kind === 'mistake' && isStarPoint(i, size)) button.append(span('star-point'));
+    const letter = shown[i] ? -1 : (train.puzzle.points?.indexOf(i) ?? -1);
+    if ((train.puzzle.kind === 'mistake' || train.puzzle.points) && isStarPoint(i, size))
+      button.append(span('star-point'));
     button.setAttribute(
       'aria-label',
-      `${coordinate(i, size)}: ${colorName(shown[i])}${train.puzzle.kind === 'reading' && i === train.puzzle.target ? ', mục tiêu' : ''}${liberties.includes(i) ? ', khí' : ''}${eyes.includes(i) ? ', mắt thật' : ''}`
+      `${coordinate(i, size)}: ${colorName(shown[i])}${train.puzzle.kind === 'reading' && i === train.puzzle.target ? ', mục tiêu' : ''}${liberties.includes(i) ? ', khí' : ''}${eyes.includes(i) ? ', mắt thật' : ''}${letter >= 0 ? `, lựa chọn ${LETTERS[letter]}` : ''}`
     );
     if (shown[i]) {
       const stone = appendStone(button, shown[i], shownLast === i);
@@ -53,6 +56,13 @@ export function draw() {
         stone.append(span('target-marker'));
     } else if (eyes.includes(i)) button.append(span('eye-marker'));
     else if (liberties.includes(i)) button.append(span('liberty'));
+    else if (letter >= 0)
+      button.append(
+        span(
+          `letter ${train.finished && letter === train.puzzle.answer ? 'best' : ''}`,
+          LETTERS[letter]
+        )
+      );
     appendEdgeLabels(button, i, size);
     button.onclick = () => selectPoint(i);
     root.append(button);
@@ -67,16 +77,19 @@ export function draw() {
     wrong: train.wrong,
     busy: train.busy,
     reading: reading || mistake,
+    marked: Boolean(train.puzzle.points),
   });
   $('depth').textContent = mistake
     ? `Nước ${train.puzzle.move} của ván`
-    : depthStatusText({
-        reading,
-        hasBoard: Boolean(train.puzzle.size),
-        depth: train.puzzle.depth,
-        viewStep: train.viewStep,
-        remaining: train.remaining,
-      });
+    : train.puzzle.points
+      ? 'Đen đi'
+      : depthStatusText({
+          reading,
+          hasBoard: Boolean(train.puzzle.size),
+          depth: train.puzzle.depth,
+          viewStep: train.viewStep,
+          remaining: train.remaining,
+        });
   $('puzzle-pass').disabled = train.busy || train.finished;
   $('hint').textContent =
     train.puzzle.kind === 'reading' && train.hintLevel

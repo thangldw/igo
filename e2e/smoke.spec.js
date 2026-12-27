@@ -6,7 +6,12 @@ import { readFile } from 'node:fs/promises';
 const test = base.extend({
   page: async ({ page }, use) => {
     await page.route(/\/(css|js|assets)\/|favicon\.ico/, (route) =>
-      route.fulfill({ status: 200, contentType: 'text/plain', body: '' })
+      route.fulfill({
+        status: 200,
+        // Safari and Firefox refuse a stylesheet or script of another type.
+        contentType: route.request().url().includes('/css/') ? 'text/css' : 'text/javascript',
+        body: '',
+      })
     );
     await use(page);
   },
@@ -186,7 +191,7 @@ test('a deck filters by topic, opens a card, and Back returns to the filtered de
   await page.goto('/train.html');
   await page.locator('#stages a').nth(3).click();
   const all = await page.locator('#deck .spot').count();
-  expect(all).toBe(222);
+  expect(all).toBe(331);
   await page.locator('#topic').selectOption({ index: 1 });
   const some = await page.locator('#deck .spot').count();
   expect(some).toBeLessThan(all);
@@ -194,6 +199,24 @@ test('a deck filters by topic, opens a card, and Back returns to the filtered de
   await expect(page.locator('#session-count')).toHaveText(`Thẻ 1 trên ${some}`);
   await page.goBack();
   await expect(page.locator('#deck .spot')).toHaveCount(some);
+});
+
+test('a whole-board card is answered on the board or with its letter', async ({ page }) => {
+  const bank = JSON.parse(await readFile('board-bank.json', 'utf8')),
+    p = bank.find((q) => q.size === 19),
+    wrong = (p.answer + 1) % 3,
+    letters = ['A', 'B', 'C'];
+  await page.goto(`/train.html?problem=${p.id}`);
+  await expect(page.locator('#board .letter')).toHaveText(
+    [0, 1, 2].sort((a, b) => p.points[a] - p.points[b]).map((i) => letters[i])
+  );
+  await expect(page.locator('#answers button')).toHaveText(letters);
+  await page.locator('#board button').nth(p.points[wrong]).click();
+  await expect(page.locator('#feedback')).toHaveClass(/error/);
+  await expect(page.locator('#answers button').nth(wrong)).toBeDisabled();
+  await page.locator('#answers button').nth(p.answer).click();
+  await expect(page.locator('#explanation')).toContainText(`Chọn ${letters[p.answer]}.`);
+  await expect(page.locator('#board .letter.best')).toHaveText(letters[p.answer]);
 });
 
 test('old links to a stage and problem open that problem', async ({ page }) => {
@@ -652,7 +675,11 @@ for (const theme of ['light', 'dark'])
 
 test.describe('service worker', () => {
   test.use({ serviceWorkers: 'allow' });
-  test('registers, precaches the shell and serves it offline', async ({ page, context }) => {
+  test('registers, precaches the shell and serves it offline', async ({
+    page,
+    context,
+    browserName,
+  }) => {
     await page.goto('/');
     await page.evaluate(async () => {
       await navigator.serviceWorker.ready;
@@ -671,11 +698,14 @@ test.describe('service worker', () => {
       '/engine.js',
       '/train.js',
       '/reading-more.json',
+      '/board-bank.json',
       '/theme.js',
       '/reading-bank.json',
       '/lesson-screen.js',
     ])
       expect(cached.keys, file).toContain(file);
+    // Playwright can only cut the network behind a service worker in Chromium.
+    if (browserName !== 'chromium') return;
     await context.setOffline(true);
     await page.reload();
     await page.locator('#home-start').click();

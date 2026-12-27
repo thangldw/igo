@@ -61,10 +61,14 @@ export function emptyQueueTitle(mode) {
   return 'Hết thẻ trong bộ này';
 }
 
-/** How-to-practise tip for the guide panel. @param {{ kind: string, goal?: string }} puzzle */
+/** How-to-practise tip for the guide panel. @param {{ kind: string, goal?: string, points?: number[], area?: string }} puzzle */
 export function tipText(puzzle) {
   if (puzzle.kind === 'mistake')
     return 'App chấm đúng những nước KataGo cho là tốt gần như nhau. Nước khác có thể vẫn chơi được, chỉ là máy đánh giá thấp hơn.';
+  if (puzzle.points)
+    return puzzle.area === 'end'
+      ? 'Đếm xem mỗi nước thêm được mấy điểm cho Đen và bớt mấy điểm của Trắng. Đừng quên xem Trắng đáp thế nào.'
+      : 'Xem nhóm nào đang yếu trước. Nếu không có gì gấp, tìm chỗ rộng nhất trên bàn. Thế cờ lấy từ ván KataGo tự chơi.';
   if (puzzle.kind !== 'reading')
     return 'Chỉ dùng các điều kiện trong đề để chọn đáp án. Nếu có hình bàn 19×19, đó là hình minh họa cho tình huống, không phải lời giải đã được AI kiểm tra.';
   return puzzle.goal === 'eyes'
@@ -73,13 +77,15 @@ export function tipText(puzzle) {
 }
 
 /**
- * Lists shuffled answer buttons for a multiple-choice puzzle.
+ * Lists the answer buttons of a multiple-choice puzzle, shuffled unless they stand for marked points.
  * @param {HTMLElement} box @param {string[]} choices
  * @param {(choice: number, button: HTMLButtonElement) => void} onPick
+ * @param {boolean} [mix]
  */
-export function renderChoices(box, choices, onPick) {
+export function renderChoices(box, choices, onPick, mix = true) {
+  const list = choices.map((text, i) => ({ text, i }));
   box.replaceChildren(
-    ...shuffle(choices.map((text, i) => ({ text, i }))).map(({ text, i }) => {
+    ...(mix ? shuffle(list) : list).map(({ text, i }) => {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = text;
@@ -144,12 +150,13 @@ export function puzzleCard(puzzle, record, { number = '', due = false } = {}) {
 
 /**
  * Turn indicator under the training board.
- * @param {{ viewStep: number, finished: boolean, mode: string, wrong: number, busy: boolean, reading: boolean }} s
+ * @param {{ viewStep: number, finished: boolean, mode: string, wrong: number, busy: boolean, reading: boolean, marked?: boolean }} s
  */
-export function turnStatusText({ viewStep, finished, mode, wrong, busy, reading }) {
+export function turnStatusText({ viewStep, finished, mode, wrong, busy, reading, marked }) {
   if (viewStep >= 0) return `Xem lại lượt ${viewStep} · không đặt quân ở thế này`;
   if (finished) return mode === 'test' && wrong ? '× Bài chưa đúng' : '✓ Bài đã kết thúc';
   if (busy) return 'Đang kiểm tra các cách đáp…';
+  if (marked) return 'Chạm một chữ trên bàn hoặc nút bên dưới';
   return reading ? 'Đen đi' : 'Chọn câu trả lời bên dưới';
 }
 

@@ -118,3 +118,19 @@ test('KataGo finds the move that let a group be captured', () => {
   for (const m of mistakes)
     assert.ok(!m.accept.includes(m.played) && tryMove({ ...m, size: 9 }, m.best));
 });
+test('a slow device skims the game within its budget and says so', () => {
+  const net = parseNet(
+      gunzipSync(readFileSync(new URL('../models/kata1-b6c96.txt.gz', import.meta.url))).toString()
+    ),
+    moves = Array.from({ length: 40 }, (_, i) => ({ color: 1 + (i % 2), point: (i * 7) % 81 }));
+  let clock = 0;
+  // Every look at the clock costs four seconds, as if each step of the network were that slow.
+  const { graph, skimmed } = reviewGame(
+    net,
+    { version: 1, size: 9, komi: 6.5, moves: moves.slice(0, 40) },
+    { now: () => (clock += 4000), visits: 8 }
+  );
+  assert.equal(skimmed, true);
+  assert.equal(graph.length, 41);
+  assert.ok(graph.every((v) => v >= 0 && v <= 1));
+});

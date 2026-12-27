@@ -1,5 +1,6 @@
 // Entry point of the "Luyện tập" page.
 import { stages, buildBank } from './curriculum.js';
+import { boardCards } from './board-problems.js';
 import { loadStudy } from './study-storage.js';
 import { setupBackup, setupJournalForm } from './train-forms.js';
 import { $, KEY, feedback, save, train } from './train-state.js';
@@ -113,9 +114,14 @@ setupJournalForm({
 });
 
 try {
-  const responses = await Promise.all([fetch('./reading-bank.json'), fetch('./reading-more.json')]);
+  const responses = await Promise.all([
+    fetch('./reading-bank.json'),
+    fetch('./reading-more.json'),
+    fetch('./board-bank.json'),
+  ]);
   if (responses.some((r) => !r.ok)) throw Error('BANK');
-  train.bank = buildBank((await Promise.all(responses.map((r) => r.json()))).flat());
+  const [first, more, boards] = await Promise.all(responses.map((r) => r.json()));
+  train.bank = [...buildBank([...first, ...more]), ...boardCards(boards)];
   addMistakes();
   const loaded = loadStudy(
     KEY,

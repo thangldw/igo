@@ -162,7 +162,9 @@ function convolve(c, x, n) {
     pad = (ky - 1) >> 1,
     P = n + 2 * pad,
     inH = new Float32Array(P * P * ic),
-    outH = new Float32Array(area * oc);
+    outH = new Float32Array(area * oc),
+    value = new Float32Array(4),
+    row = new Int32Array(4);
   for (let i = 0; i < ic; i++)
     for (let y = 0; y < n; y++)
       for (let xx = 0; xx < n; xx++)
@@ -174,11 +176,30 @@ function convolve(c, x, n) {
         for (let dx = 0; dx < kx; dx++) {
           const ib = ((y + dy) * P + xx + dx) * ic,
             wb = (dy * kx + dx) * ic * oc;
+          // Four non-zero inputs share one pass over the outputs: a quarter of the loads and stores.
+          let found = 0;
           for (let i = 0; i < ic; i++) {
             const a = inH[ib + i];
             if (a === 0) continue;
-            const wr = wb + i * oc;
-            for (let o = 0; o < oc; o++) outH[ob + o] += a * wt[wr + o];
+            value[found] = a;
+            row[found++] = wb + i * oc;
+            if (found < 4) continue;
+            found = 0;
+            const a0 = value[0],
+              a1 = value[1],
+              a2 = value[2],
+              a3 = value[3],
+              r0 = row[0],
+              r1 = row[1],
+              r2 = row[2],
+              r3 = row[3];
+            for (let o = 0; o < oc; o++)
+              outH[ob + o] += a0 * wt[r0 + o] + a1 * wt[r1 + o] + a2 * wt[r2 + o] + a3 * wt[r3 + o];
+          }
+          for (let k = 0; k < found; k++) {
+            const a = value[k],
+              r = row[k];
+            for (let o = 0; o < oc; o++) outH[ob + o] += a * wt[r + o];
           }
         }
     }

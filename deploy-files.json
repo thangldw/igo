@@ -64,6 +64,8 @@
     "reading-client.js",
     "reading-bank.json",
     "reading-more.json",
+    "board-bank.json",
+    "board-problems.js",
     "review.html",
     "review.css",
     "review.js",

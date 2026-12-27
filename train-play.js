@@ -149,7 +149,13 @@ export async function selectPoint(point) {
     }
     return;
   }
-  if (train.puzzle.kind === 'quiz') return;
+  if (train.puzzle.kind === 'quiz') {
+    // A lettered point is the same as its answer button.
+    const i = train.puzzle.points?.indexOf(point) ?? -1,
+      button = $('answers').children[i];
+    if (button && !button.disabled) answer(i, button);
+    return;
+  }
   if (train.puzzle.kind === 'mistake') return tryBetter(point);
   await play(point);
 }

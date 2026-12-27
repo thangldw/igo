@@ -255,7 +255,10 @@ export function load() {
   $('puzzle-more').open = false;
   $('board').hidden = !puzzle.size;
   $('stage').classList.toggle('no-board', !puzzle.size);
-  $('stage').classList.toggle('diagram', Boolean(puzzle.size) && puzzle.kind === 'quiz');
+  $('stage').classList.toggle(
+    'diagram',
+    Boolean(puzzle.size) && puzzle.kind === 'quiz' && !puzzle.points
+  );
   $('title').textContent = puzzle.title;
   $('objective').textContent = taskText(puzzle);
   $('tip').textContent =
@@ -269,7 +272,8 @@ export function load() {
     { disabled: testing }
   );
   $('answers').replaceChildren();
-  if (puzzle.kind === 'quiz') renderChoices($('answers'), puzzle.choices, answer);
+  if (puzzle.kind === 'quiz') renderChoices($('answers'), puzzle.choices, answer, !puzzle.points);
+  $('answers').classList.toggle('letters', Boolean(puzzle.points));
   /** @type {Record<string, string>} */
   const address = train.mode === 'practice' ? {} : { mode: train.mode };
   if (train.mode !== 'today' && train.mode !== MINE) address.stage = train.stage;
