@@ -5,7 +5,7 @@
 /** @typedef {{ date: string, url: string, note: string, stage: string }} GameNote */
 /** @typedef {Record<string, number>} Activity  Solved count per ISO day (YYYY-MM-DD). */
 /** @typedef {{ version: 1, records: Record<string, PuzzleRecord>, games: GameNote[], activity: Activity, goal: number }} StudyState */
-/** @typedef {{ id: string, topic: string, stage: string, kind?: string }} BankItem */
+/** @typedef {{ id: string, topic: string, stage: string, kind?: string, source?: string }} BankItem */
 const DAY = 86400000;
 export const DEFAULT_GOAL = 5;
 /** @returns {StudyState} */
@@ -314,7 +314,7 @@ export function dailyPlan(bank, state, now = Date.now(), stageOrder = []) {
     /** @type {Map<string, { group: string, at: number }>} */
     place = new Map();
   for (const p of bank) {
-    const group = `${p.stage} ${p.kind}`,
+    const group = `${p.stage} ${p.kind} ${p.source || ''}`,
       at = totals.get(group) || 0;
     totals.set(group, at + 1);
     place.set(p.id, { group, at });

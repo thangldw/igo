@@ -248,7 +248,12 @@ $('analyze-game').onclick = async () => {
       data.graph,
       data.mistakes.map((/** @type {any} */ m) => ({ move: m.move, point: m.played, drop: m.loss }))
     );
-    if (!data.mistakes.length) say('KataGo không thấy nước nào của bạn sai nặng. Đánh tốt lắm!');
+    if (!data.mistakes.length)
+      say(
+        data.skimmed
+          ? 'Máy này tính chậm nên KataGo chỉ xem lướt, và chưa thấy nước nào sai nặng.'
+          : 'KataGo không thấy nước nào của bạn sai nặng. Đánh tốt lắm!'
+      );
     else if (saved) {
       say(
         `${data.mistakes.length} nước đáng sửa nhất đã thành thẻ luyện. Chúng cũng sẽ quay lại trong các buổi sau.`

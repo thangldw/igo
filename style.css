@@ -405,6 +405,15 @@ textarea {
   color: var(--card-ink);
   font-size: 16px;
 }
+/* Safari ignores the height of a native menu button, so the box and its arrow are drawn here. */
+select {
+  appearance: none;
+  padding-right: 40px;
+  background:
+    linear-gradient(45deg, transparent 50%, currentColor 50%) right 21px center / 7px 7px no-repeat,
+    linear-gradient(-45deg, transparent 50%, currentColor 50%) right 15px center / 7px 7px no-repeat,
+    var(--field);
+}
 input:is([type='checkbox'], [type='radio']) {
   accent-color: var(--pink);
 }
