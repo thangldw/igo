@@ -21,6 +21,8 @@ import { celebrate } from './train-panels.js';
 import { $, ask, coordinate, feedback, save, train } from './train-state.js';
 import { draw } from './train-board.js';
 import { puzzleCard } from './train-view.js';
+import { areaName, tryMove } from './mistakes.js';
+import { bump } from './coach-store.js';
 
 function startAttempt() {
   if (!train.attemptStarted) {
@@ -66,6 +68,7 @@ function success() {
     lvlBefore = studyLevel(train.bank, train.study).level,
     todayBefore = train.study.activity?.[isoDay(Date.now())] || 0;
   recordSolve(train.study, train.puzzle.id, clean);
+  bump('cardsDone');
   // Revealing the explanation prevents immediate replay from counting as fresh recall.
   reveal(train.study, train.puzzle.id);
   save();
@@ -147,7 +150,50 @@ export async function selectPoint(point) {
     return;
   }
   if (train.puzzle.kind === 'quiz') return;
+  if (train.puzzle.kind === 'mistake') return tryBetter(point);
   await play(point);
+}
+
+/** A move on a card from the reader's own game. Large boards ask for a second tap. @param {number} point */
+function tryBetter(point) {
+  const { size, accept, played } = train.puzzle,
+    name = coordinate(point, size);
+  if (size > 9 && train.pending !== point) {
+    train.pending = point;
+    feedback(`Chạm ${name} lần nữa để đi.`);
+    return draw();
+  }
+  train.pending = -1;
+  const board = tryMove(train.puzzle, point);
+  if (!board) {
+    feedback(`Không đi được ở ${name}. Chọn điểm khác.`);
+    return draw();
+  }
+  startAttempt();
+  if (!accept.includes(point))
+    return fail(
+      point === played
+        ? `${name} chính là nước bạn đã đi. Tìm nước khác nhé.`
+        : `KataGo đánh giá ${name} thấp hơn những nước tốt nhất. Thử xem nhóm nào đang yếu.`
+    );
+  train.board = board;
+  train.last = point;
+  success();
+}
+
+/** Two hints: the part of the board, then the point itself. @param {boolean} show true for the answer at once */
+function hintBetter(show) {
+  if (train.busy || train.finished) return;
+  markAssisted();
+  const { best, size } = train.puzzle;
+  if (!show && !train.hintLevel) {
+    train.hintLevel = 1;
+    feedback(`Nhìn vào ${areaName(best, size)}.`);
+  } else {
+    train.hinted = train.pending = best;
+    feedback(`Đi ${coordinate(best, size)}. Chạm vào điểm đó để xem vì sao.`);
+  }
+  draw();
 }
 
 /** @param {number} point */
@@ -223,6 +269,7 @@ export async function play(point) {
 }
 
 export async function getHint(playIt = false) {
+  if (train.puzzle?.kind === 'mistake') return hintBetter(playIt);
   if (
     !train.puzzle ||
     train.puzzle.kind !== 'reading' ||

@@ -9,6 +9,8 @@ import { positionSvg, kuroSvg, setGrowth } from './stone-art.js';
 import { GROWTH, growthStage } from './growth.js';
 import { inviteHtml } from './support.js';
 import { track } from './metrics.js';
+import { bump, loadCoach, skipBasics } from './coach-store.js';
+import { nextStep, renderCoach } from './coach-view.js';
 import { show } from './screens.js';
 
 const $ = (/** @type {string} */ id) => /** @type {any} */ (document.getElementById(id));
@@ -37,8 +39,8 @@ const cardOf = (lesson, cls) =>
 
 /** The card to turn next: the lesson left unfinished, else the first one still face down. */
 function nextLesson() {
-  const left = lessons.find((l) => l.id === loadLessonId() && !isDone(l.id));
-  return left || lessons.find((l) => !isDone(l.id));
+  const { left } = loadCoach();
+  return left.find((l) => l.id === loadLessonId()) || left[0] || lessons.find((l) => !isDone(l.id));
 }
 
 export function showHome() {
@@ -46,25 +48,24 @@ export function showHome() {
   open = null;
   const next = nextLesson(),
     count = done.length;
-  $('home-title').textContent = !next
-    ? 'Đủ 18 thẻ rồi!'
-    : count
-      ? 'Lật tiếp thẻ nữa nhé'
-      : 'Giải một thế cờ, lật một thẻ';
-  $('home-lead').textContent = !next
-    ? 'Bấm vào thẻ để ôn lại, hoặc sang phần luyện tập với 210 thẻ mới.'
-    : count
-      ? `Bạn đã lật ${count} trong ${lessons.length} thẻ. Đủ thêm một bộ, Kuro sẽ ${GROWTH[stage()].next}.`
-      : 'Mỗi thẻ giữ một thế cờ và một câu để nhớ. Chưa biết gì về cờ vây cũng chơi được.';
+  const coach = renderCoach(),
+    todo = nextStep(coach, next?.id),
+    begun = count > 0 || coach.state.knows || coach.sessions > 0;
+  $('home-title').textContent = !begun
+    ? 'Giải một thế cờ, lật một thẻ'
+    : todo
+      ? `Buổi ${coach.sessions + 1}: còn ${coach.minutesLeft} phút`
+      : `Xong buổi ${coach.sessions + 1} rồi!`;
+  $('home-lead').textContent = !begun
+    ? 'Mỗi thẻ giữ một thế cờ và một câu để nhớ. Chưa biết gì về cờ vây cũng chơi được.'
+    : todo
+      ? `Bạn đã lật ${count} trong ${lessons.length} thẻ bài học.${GROWTH[stage()].next ? ` Đủ thêm một bộ, Kuro sẽ ${GROWTH[stage()].next}.` : ''}`
+      : 'Nghỉ được rồi. Học đều mỗi ngày một chút nhớ lâu hơn học dồn.';
   renderFan();
   const start = $('home-start');
-  start.textContent = !next
-    ? 'Sang phần luyện tập'
-    : count
-      ? `Học tiếp: ${next.title}`
-      : 'Lật thẻ đầu tiên';
-  start.setAttribute('href', next ? `?lesson=${next.id}` : './train.html');
-  $('home-skip').hidden = count > 0;
+  start.textContent = !begun ? 'Lật thẻ đầu tiên' : todo ? todo.label : 'Luyện thêm vài thẻ';
+  start.setAttribute('href', todo ? todo.href : './train.html');
+  $('home-skip').hidden = begun;
   $('decks').innerHTML = levels
     .map((level) => {
       const deck = deckOf(level.id),
@@ -74,7 +75,7 @@ export function showHome() {
           if (isDone(l.id))
             return `<li><button class="spot" type="button" data-card="${l.id}" aria-label="Thẻ ${i + 1}: ${l.title}, đã lật">${cardOf(l)}</button></li>`;
           const isNext = l === next;
-          return `<li><a class="spot" href="?lesson=${l.id}" aria-label="Thẻ ${i + 1}: ${l.title}, ${isNext ? 'lật thẻ này' : 'chưa lật'}">${faceDown({ picture: isNext ? kuroSvg('cheer') : i + 1, title: l.title, line: isNext ? 'Lật thẻ này' : '', cls: isNext ? 'next' : '' })}</a></li>`;
+          return `<li><a class="spot" href="?lesson=${l.id}" aria-label="Thẻ ${i + 1}: ${l.title}, ${isNext ? 'lật thẻ này' : 'chưa lật'}">${faceDown({ picture: isNext ? kuroSvg('cheer') : `${picture(l)}<i class="no">${i + 1}</i>`, title: l.title, line: isNext ? 'Lật thẻ này' : '', cls: isNext ? 'next' : '' })}</a></li>`;
         })
         .join('');
       return `<section class="deck-block" id="deck-${level.id}" tabindex="-1"><div class="deck-head"><h2>Bộ ${level.name}</h2><p>${deckBlurb[level.id]} Đã lật ${turned} trên ${deck.length}.</p></div><ol class="deck">${items}</ol></section>`;
@@ -113,6 +114,7 @@ export function showLesson(id) {
     onSolved: () => {
       const deckBefore = deckComplete(lesson.level);
       if (!isDone(lesson.id)) {
+        bump('lessonsDone'); // before the lesson is stored: today's targets count it as still to do
         done.push(lesson.id);
         saveProgress(done);
         setGrowth(stage());
@@ -182,6 +184,8 @@ export function initLearn() {
     if (card) showCard(/** @type {HTMLElement} */ (card).dataset.card);
   });
   $('home-skip').onclick = () => {
+    skipBasics();
+    showHome();
     $('deck-intermediate').scrollIntoView({ block: 'start' });
     $('deck-intermediate').focus({ preventScroll: true });
   };

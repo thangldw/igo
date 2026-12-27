@@ -63,6 +63,8 @@ export function emptyQueueTitle(mode) {
 
 /** How-to-practise tip for the guide panel. @param {{ kind: string, goal?: string }} puzzle */
 export function tipText(puzzle) {
+  if (puzzle.kind === 'mistake')
+    return 'App chấm đúng những nước KataGo cho là tốt gần như nhau. Nước khác có thể vẫn chơi được, chỉ là máy đánh giá thấp hơn.';
   if (puzzle.kind !== 'reading')
     return 'Chỉ dùng các điều kiện trong đề để chọn đáp án. Nếu có hình bàn 19×19, đó là hình minh họa cho tình huống, không phải lời giải đã được AI kiểm tra.';
   return puzzle.goal === 'eyes'
@@ -124,7 +126,7 @@ export function puzzleCard(puzzle, record, { number = '', due = false } = {}) {
     review = due ? ', cần ôn' : '';
   if (state === 'new')
     return faceDown({
-      picture: number,
+      picture: `${positionSvg(puzzle)}<i class="no">${number}</i>`,
       title: puzzle.title,
       line: due ? 'Cần thử lại' : '',
       cls: due ? 'due' : '',

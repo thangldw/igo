@@ -164,8 +164,13 @@ test('the training page opens on today and walks through its cards', async ({ pa
   await expect(page.locator('#stages li')).toHaveCount(7);
   await page.locator('#today-start').click();
   for (let i = 0; i < 5; i++) {
-    await page.locator('#puzzle-more summary').click();
-    await page.locator('#solution').click();
+    if (await page.locator('#answers button').count())
+      while (!(await page.locator('#won').isVisible()))
+        await page.locator('#answers button:not(:disabled)').first().click();
+    else {
+      await page.locator('#puzzle-more summary').click();
+      await page.locator('#solution').click();
+    }
     await expect(page.locator('#won')).toBeVisible({ timeout: 20000 });
     await page.locator('#next').click();
   }
@@ -181,7 +186,7 @@ test('a deck filters by topic, opens a card, and Back returns to the filtered de
   await page.goto('/train.html');
   await page.locator('#stages a').nth(3).click();
   const all = await page.locator('#deck .spot').count();
-  expect(all).toBe(32);
+  expect(all).toBe(222);
   await page.locator('#topic').selectOption({ index: 1 });
   const some = await page.locator('#deck .spot').count();
   expect(some).toBeLessThan(all);
@@ -376,7 +381,6 @@ test('a finished game: dead-stone help, settled result, analysis, review', async
   await expect(page.locator('#result-card')).toBeVisible();
   await expect(page.locator('#result-rank')).toContainText('Hạng ước lượng');
   await expect(page.locator('dialog[open]')).toHaveCount(0); // nothing pops up by itself
-  await page.locator('#analysis-panel summary').click();
   await page.locator('#analyze-game').click();
   await expect(page.locator('#analysis-output')).not.toHaveText(/^$|Đang/, { timeout: 60000 });
   await page.locator('#review-game').click();
@@ -386,6 +390,113 @@ test('a finished game: dead-stone help, settled result, analysis, review', async
   await page.goto('/?play=1');
   await expect(page.locator('#last-result')).toBeVisible();
   await expect(page.locator('#setup-box')).toBeVisible();
+});
+
+// ---- Buổi học 30 phút
+
+const today = (page, day) =>
+  page.evaluate((d) => {
+    const now = new Date(),
+      key = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    localStorage.setItem(
+      'igo-coach-v1',
+      JSON.stringify({ version: 1, knows: true, days: { [key]: d } })
+    );
+  }, day);
+
+test('the session moves on as lessons and cards are done', async ({ page }) => {
+  const errors = noErrors(page);
+  await page.goto('/');
+  await expect(page.locator('#coach-steps li')).toHaveCount(2); // no game before the rules
+  await page.locator('#home-start').click();
+  await page.locator('#lesson-board button').nth(12).click();
+  await page.goto('/');
+  await expect(page.locator('#coach-steps')).toContainText('Xong 1 trên 3');
+  await expect(page.locator('#home-title')).toHaveText(/^Buổi 1: còn \d+ phút$/);
+  await page.locator('#coach-steps a').nth(1).click();
+  await expect(page.locator('#board:visible, #answers:visible').first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('knowing the rules skips the first deck and brings a game into the session', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.locator('#home-skip').click();
+  await expect(page.locator('#coach-steps li')).toHaveCount(4);
+  await expect(page.locator('#home-start')).toHaveAttribute('href', '?lesson=intermediate-0');
+  await page.locator('#coach-steps a').nth(2).click();
+  await expect(page.locator('input[name="size"][value="9"]')).toBeChecked();
+});
+
+test('a finished session says so', async ({ page }) => {
+  await page.goto('/icon.svg');
+  await today(page, {
+    learn: 0,
+    cards: 10,
+    size: 9,
+    lessonsDone: 0,
+    cardsDone: 10,
+    moves: 20,
+    games: 1,
+    reviews: 1,
+  });
+  await page.goto('/');
+  await expect(page.locator('#home-title')).toHaveText('Xong buổi 1 rồi!');
+  await expect(page.locator('#coach-steps li.done')).toHaveCount(3);
+});
+
+test('mistakes in a game become cards that are put right in training', async ({ page }) => {
+  test.setTimeout(90000);
+  const errors = noErrors(page),
+    at = (name) => (9 - Number(name[1])) * 9 + 'ABCDEFGHJ'.indexOf(name[0]),
+    line = 'E5 E6 E4 D5 F6 D4 C7 F5 A1 F4 A9 E3 J1 C5'.split(' ').map(at);
+  await store(page, {
+    'igo-game-v1': game([...line, -1, -1], { result: 'W+20.5', dead: [] }),
+  });
+  await page.goto('/?play=1&view=game');
+  await page.locator('#analyze-game').click();
+  await expect(page.locator('#fix-mistakes')).toBeVisible({ timeout: 60000 });
+  await expect(page.locator('#winrate-chart svg')).toBeVisible();
+  const cards = await read(page, 'igo-mistakes-v1');
+  expect(cards.length).toBeGreaterThan(0);
+  await page.locator('#fix-mistakes').click();
+  await expect(page.locator('#title')).toContainText('Ván của bạn');
+  const first = cards[0];
+  if (first.played >= 0) {
+    await page.locator('#board button').nth(first.played).click();
+    await expect(page.locator('#feedback')).toContainText('chính là nước bạn đã đi');
+  }
+  await page.locator('#hint').click();
+  await expect(page.locator('#feedback')).toContainText('Nhìn vào');
+  await page.locator('#board button').nth(first.best).click();
+  await expect(page.locator('#won')).toBeVisible();
+  await expect(page.locator('#explanation')).toContainText('KataGo chọn');
+  await page.goto('/train.html');
+  await expect(page.locator('#mine')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('without the network file the game still gets a simple analysis', async ({ page }) => {
+  test.setTimeout(60000);
+  await page.route('**/models/**', (route) => route.abort());
+  await store(page, { 'igo-game-v1': game([40, 30, 41, 31, -1, -1], { result: 'B+2.5' }) });
+  await page.goto('/?play=1&view=game');
+  await page.locator('#analyze-game').click();
+  await expect(page.locator('#analysis-output')).toContainText('ước lượng nhanh', {
+    timeout: 45000,
+  });
+  await expect(page.locator('#fix-mistakes')).toBeHidden();
+});
+
+test('the theme follows the device until the reader picks one', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.locator('[data-theme-toggle]').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.goto('/train.html');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 });
 
 // ---- Xem lại ván
@@ -482,56 +593,62 @@ for (const size of [320, 375])
     }
   });
 
-test('each screen has one main button, readable text and touch-sized controls', async ({
-  page,
-}) => {
-  test.setTimeout(60000);
-  await store(page, { 'igo-game-v1': game([40, 30]), 'igo-progress': ['beginner-0'] });
-  for (const screen of SCREENS) {
-    const url = screen[0];
-    await visit(page, screen);
-    const report = await page.evaluate(() => {
-      const seen = (el) =>
-        el.checkVisibility({ visibilityProperty: true }) && el.getClientRects().length;
-      const parse = (c) => c.match(/[\d.]+/g).map(Number);
-      const light = ([r, g, b]) =>
-        [r, g, b]
-          .map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
-          .reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0);
-      const behind = (el) => {
-        for (let e = el; e; e = e.parentElement) {
-          const style = getComputedStyle(e);
-          if (style.backgroundImage.includes('gradient'))
-            return parse(style.backgroundImage.match(/rgb\([^)]*\)/)[0]);
-          const c = parse(style.backgroundColor);
-          if (c.length < 4 || c[3] === 1) return c;
-        }
-        return [255, 255, 255];
-      };
-      const low = [],
-        small = [];
-      for (const el of document.querySelectorAll('body *')) {
-        if (!seen(el) || el.closest('svg, .stone, .skip-link, :disabled')) continue;
-        if ([...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) {
-          const a = light(parse(getComputedStyle(el).color)),
-            b = light(behind(el)),
-            ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-          if (ratio < 4.5) low.push(`${el.className || el.tagName} ${ratio.toFixed(1)}`);
-        }
-        if (el.matches('button, a, select, summary, input:not([type=checkbox], [type=radio])')) {
-          const r = el.getBoundingClientRect();
-          const inText = el.matches('p a') && !el.closest('.foot');
-          if (!el.closest('.goban') && !inText && (r.height < 43.5 || r.width < 40))
-            small.push(`${el.id || el.textContent.trim()} ${r.width}x${r.height}`);
-        }
-      }
-      return { low, small, main: [...document.querySelectorAll('.btn')].filter(seen).length };
+for (const theme of ['light', 'dark'])
+  test(`${theme}: each screen has one main button, readable text and touch-sized controls`, async ({
+    page,
+  }) => {
+    test.setTimeout(60000);
+    await store(page, {
+      'igo-game-v1': game([40, 30]),
+      'igo-progress': ['beginner-0'],
+      'igo-theme': theme,
     });
-    expect(report.low, `${url} contrast`).toEqual([]);
-    expect(report.small, `${url} touch size`).toEqual([]);
-    expect(report.main, `${url} main buttons`).toBeLessThanOrEqual(1);
-  }
-});
+    for (const screen of SCREENS) {
+      const url = screen[0];
+      await visit(page, screen);
+      const report = await page.evaluate(() => {
+        const seen = (el) =>
+          el.checkVisibility({ visibilityProperty: true }) && el.getClientRects().length;
+        const parse = (c) => c.match(/[\d.]+/g).map(Number);
+        const light = ([r, g, b]) =>
+          [r, g, b]
+            .map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
+            .reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0);
+        const behind = (el) => {
+          for (let e = el; e; e = e.parentElement) {
+            const style = getComputedStyle(e);
+            // An opaque gradient hides what is under it; a translucent one (wood grain) does not.
+            const solid = style.backgroundImage.match(/rgb\([^)]*\)/);
+            if (solid) return parse(solid[0]);
+            const c = parse(style.backgroundColor);
+            if (c.length < 4 || c[3] === 1) return c;
+          }
+          return [255, 255, 255];
+        };
+        const low = [],
+          small = [];
+        for (const el of document.querySelectorAll('body *')) {
+          if (!seen(el) || el.closest('svg, .stone, .skip-link, :disabled')) continue;
+          if ([...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) {
+            const a = light(parse(getComputedStyle(el).color)),
+              b = light(behind(el)),
+              ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+            if (ratio < 4.5) low.push(`${el.className || el.tagName} ${ratio.toFixed(1)}`);
+          }
+          if (el.matches('button, a, select, summary, input:not([type=checkbox], [type=radio])')) {
+            const r = el.getBoundingClientRect();
+            const inText = el.matches('p a') && !el.closest('.foot');
+            if (!el.closest('.goban') && !inText && (r.height < 43.5 || r.width < 40))
+              small.push(`${el.id || el.textContent.trim()} ${r.width}x${r.height}`);
+          }
+        }
+        return { low, small, main: [...document.querySelectorAll('.btn')].filter(seen).length };
+      });
+      expect(report.low, `${url} contrast`).toEqual([]);
+      expect(report.small, `${url} touch size`).toEqual([]);
+      expect(report.main, `${url} main buttons`).toBeLessThanOrEqual(1);
+    }
+  });
 
 test.describe('service worker', () => {
   test.use({ serviceWorkers: 'allow' });
@@ -553,6 +670,8 @@ test.describe('service worker', () => {
       '/app.js',
       '/engine.js',
       '/train.js',
+      '/reading-more.json',
+      '/theme.js',
       '/reading-bank.json',
       '/lesson-screen.js',
     ])

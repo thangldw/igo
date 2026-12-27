@@ -8,14 +8,15 @@
     />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#e6f4fb" />
-    <title>Igo: luyện tập với 210 thẻ cờ vây</title>
+    <title>Igo: luyện tập với hơn 1.000 thẻ cờ vây</title>
     <meta
       name="description"
-      content="210 bài tập cờ vây chia thành 7 bộ thẻ, mỗi ngày 5 thẻ, tự nhắc ôn đúng lúc."
+      content="Hơn 1.000 bài tập cờ vây chia thành 7 bộ thẻ, mỗi ngày vài thẻ, tự nhắc ôn đúng lúc."
     />
     <link rel="stylesheet" href="/css/tokens.css?v=20261102b" />
     <link rel="stylesheet" href="/css/support-dialog.css?v=cfa422be" />
     <script defer src="/js/support-dialog.js?v=71aac8df"></script>
+    <script src="./theme.js"></script>
     <link rel="stylesheet" href="./style.css" />
     <link rel="stylesheet" href="./train.css" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
@@ -32,6 +33,9 @@
         <a data-nav="play" href="./index.html?play=1">Chơi với máy</a>
         <a data-nav="review" href="./review.html">Xem lại ván</a>
       </nav>
+      <button class="theme" type="button" data-theme-toggle aria-pressed="false">
+        <span class="sr-only">Nền tối</span>
+      </button>
     </header>
     <main id="main" tabindex="-1">
       <section data-screen="home" class="wrap" hidden>
@@ -42,6 +46,13 @@
           </div>
           <ol class="deck today-deck" id="today-cards"></ol>
           <a class="btn" id="today-start" href="?mode=today">Bắt đầu</a>
+        </div>
+        <div class="panel mine" id="mine" hidden>
+          <div>
+            <h2>Lỗi từ ván của bạn</h2>
+            <p id="mine-line"></p>
+          </div>
+          <a class="btn2" id="mine-open" href="?mode=mine"></a>
         </div>
         <div class="extras">
           <div class="panel">

@@ -62,7 +62,8 @@ export function draw() {
   const scored = app.ended ? scoreDetails() : null,
     pending = app.pendingPoint >= 0;
   $('scoring-panel').hidden = !app.ended || Boolean(app.result);
-  $('result-card').hidden = $('analysis-panel').hidden = !app.result;
+  $('result-card').hidden = !app.result;
+  if (!app.result) $('analysis-panel').hidden = true;
   $('confirm-point').hidden = $('cancel-point').hidden = !pending;
   $('pass').hidden = pending || app.ended;
   $('undo').hidden = pending || Boolean(app.result);

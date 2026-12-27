@@ -3,7 +3,7 @@ import { GAME_KEY, REVIEW_GAME_KEY, recordSgf } from './game-record.js';
 import { analysisSummary, resultCode } from './game-text.js';
 import { areaScore, territoryScore } from './area-score.js';
 import { setSound, soundOn } from './game-feel.js';
-import { dropResult, gameId, rankName, recordResult } from './play-rank.js';
+import { dropResult, gameId, loadResults, rankName, recordResult } from './play-rank.js';
 import { readItem, writeItem } from './lesson-storage.js';
 import { $, app, clock, message, pointName, search } from './play-state.js';
 import { finish, persist, record, reply, resume, saveTurn, showTitle, start } from './game-flow.js';
@@ -11,6 +11,8 @@ import { click, draw } from './board-draw.js';
 import { gameInProgress, initSetup, showSetup } from './game-setup.js';
 import { LEVELS } from './opponents.js';
 import { initLearn, showDeckDone, showHome, showLesson } from './learn.js';
+import { saveMistakes } from './mistakes.js';
+import { bump } from './coach-store.js';
 import { go, leave, markNav, show, startRouting } from './screens.js';
 
 initLearn();
@@ -21,7 +23,7 @@ startRouting((params) => {
   const playing = params.get('play') === '1';
   markNav(playing ? 'play' : 'learn');
   if (playing) {
-    if (params.get('view') !== 'game') return showSetup(params.get('size'));
+    if (params.get('view') !== 'game') return showSetup(params.get('size'), params.get('level'));
     if (!app.live) {
       if (!readItem(GAME_KEY)) return go({ play: '1' }, { replace: true });
       resume();
@@ -188,6 +190,8 @@ $('confirm-score').onclick = () => {
   );
   persist();
   draw();
+  const known = loadResults().some((g) => g.id === gameId(record()));
+  if (!known) bump('games');
   const { before, after } = recordResult({
     id: gameId(record()),
     at: Date.now(),
@@ -220,51 +224,67 @@ $('resume-scoring').onclick = () => {
 
 $('analyze-game').onclick = async () => {
   if (app.busy) return;
-  const activeEpoch = app.epoch;
-  $('winrate-figure').hidden = true;
-  $('analysis-output').textContent = 'Đang ước lượng tỉ lệ thắng từng nước…';
+  const activeEpoch = app.epoch,
+    current = () => activeEpoch === app.epoch,
+    say = (/** @type {string} */ text) => {
+      if (current()) $('analysis-output').textContent = text;
+    };
+  $('analyze-game').disabled = true;
+  $('analysis-panel').hidden = false;
+  $('winrate-figure').hidden = $('fix-mistakes').hidden = true;
+  say('Đang mở KataGo…');
+  $('analysis-panel').scrollIntoView({ block: 'nearest' });
   try {
-    const graph = await search.run(
-      { type: 'graph', record: record() },
+    const data = await search.run(
+      { type: 'coach', record: record() },
       {
-        onProgress: (data) => {
-          if (activeEpoch === app.epoch)
-            $('analysis-output').textContent =
-              `Đang ước lượng nước ${data.progress}/${data.total}…`;
-        },
+        onProgress: (p) => say(`Đang xem lại ván, ${Math.round((100 * p.progress) / p.total)}%…`),
       }
     );
-    if (graph.cancelled || activeEpoch !== app.epoch) return;
-    if (!graph.error) renderWinrate(graph.graph, graph.mistakes);
+    if (data.cancelled || !current()) return;
+    if (data.error) throw Error(data.error);
+    const saved = saveMistakes(gameId(record()), app.n, data.mistakes);
+    renderWinrate(
+      data.graph,
+      data.mistakes.map((/** @type {any} */ m) => ({ move: m.move, point: m.played, drop: m.loss }))
+    );
+    if (!data.mistakes.length) say('KataGo không thấy nước nào của bạn sai nặng. Đánh tốt lắm!');
+    else if (saved) {
+      say(
+        `${data.mistakes.length} nước đáng sửa nhất đã thành thẻ luyện. Chúng cũng sẽ quay lại trong các buổi sau.`
+      );
+      $('fix-mistakes').hidden = false;
+    } else say('Đã tìm thấy nước cần sửa nhưng trình duyệt không lưu được thẻ.');
+    bump('reviews');
   } catch {
-    // The move list below still runs; the chart is optional.
+    if (current()) await simpleAnalysis(say, current);
+  } finally {
+    if (current()) {
+      $('analyze-game').disabled = false;
+      $('analyze-game').className = $('fix-mistakes').hidden ? 'btn' : 'btn2';
+    }
   }
-  if (activeEpoch !== app.epoch) return;
-  $('analysis-output').textContent = 'Đang tìm các quyết định cần xem lại…';
-  search
-    .run(
-      { type: 'review', record: record() },
-      {
-        onProgress: (data) => {
-          if (activeEpoch === app.epoch)
-            $('analysis-output').textContent = `Đang xem nước ${data.progress}/${data.total}…`;
-        },
-      }
-    )
-    .then((data) => {
-      if (data.cancelled || activeEpoch !== app.epoch) return;
-      if (data.error) {
-        $('analysis-output').textContent = data.error;
-        return;
-      }
-      $('analysis-output').textContent = analysisSummary(data.findings, pointName);
-    })
-    .catch((e) => {
-      if (activeEpoch === app.epoch)
-        $('analysis-output').textContent =
-          `Không tải được engine phân tích: ${e.message || 'không có chi tiết lỗi'}`;
-    });
 };
+
+/** Without the network (offline, or an old browser): playouts and a two-move search, no cards.
+ * @param {(text: string) => void} say @param {() => boolean} current */
+async function simpleAnalysis(say, current) {
+  try {
+    say('Chưa tải được KataGo. Đang phân tích nhanh…');
+    const graph = await search.run({ type: 'graph', record: record() });
+    if (graph.cancelled || !current()) return;
+    if (!graph.error) renderWinrate(graph.graph, graph.mistakes);
+    const data = await search.run({ type: 'review', record: record() });
+    if (data.cancelled || !current()) return;
+    if (data.error) throw Error(data.error);
+    say(
+      `Chưa tải được KataGo nên đây chỉ là ước lượng nhanh, chưa tạo thẻ luyện.\n${analysisSummary(data.findings, pointName)}`
+    );
+    bump('reviews');
+  } catch (e) {
+    say(`Không phân tích được ván: ${/** @type {Error} */ (e).message || 'không rõ lỗi'}`);
+  }
+}
 
 /** @type {HTMLInputElement} */ ($('sound-on')).checked = soundOn();
 $('sound-on').onchange = () => setSound(/** @type {HTMLInputElement} */ ($('sound-on')).checked);

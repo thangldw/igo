@@ -3,9 +3,19 @@ import { suggestDead } from './dead-stones.js';
 import { empty, move } from './engine.js';
 import { mctsMove, winrate } from './mcts.js';
 import { handicapPoints, recordKomi } from './game-record.js';
+import { reviewGame } from './game-review.js';
 import { loadNet, netMove, netSearch } from './katago-bot.js';
 self.onmessage = async ({ data }) => {
   try {
+    if (data.type === 'coach') {
+      const net = await loadNet();
+      self.postMessage(
+        reviewGame(net, data.record, {
+          onProgress: (progress, total) => self.postMessage({ progress, total }),
+        })
+      );
+      return;
+    }
     if (data.type === 'net') {
       const net = await loadNet();
       self.postMessage(

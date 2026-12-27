@@ -26,5 +26,15 @@
       "type": "image/svg+xml",
       "purpose": "any"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "Giải thẻ hôm nay",
+      "url": "./train.html?mode=today"
+    },
+    {
+      "name": "Chơi với máy",
+      "url": "./?play=1"
+    }
   ]
 }

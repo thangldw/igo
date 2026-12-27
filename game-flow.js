@@ -14,6 +14,7 @@ import { LEVELS, levelName } from './opponents.js';
 import { draw } from './board-draw.js';
 import { feel, play } from './game-feel.js';
 import { track } from './metrics.js';
+import { bump } from './coach-store.js';
 
 export function record() {
   return {
@@ -77,7 +78,7 @@ export function resume() {
     );
     draw();
     persist();
-    message('Ván tiếp tục từ chỗ bạn dừng.');
+    message(app.result ? '' : 'Ván tiếp tục từ chỗ bạn dừng.');
     if (app.ended && !app.result) finish();
     else if (state.next === 2) reply();
   } catch {
@@ -111,6 +112,7 @@ export function playGameMove(i) {
     return;
   }
   saveTurn();
+  bump('moves');
   apply(result, i, 1);
   app.passes = 0;
   message(result.captured ? `Bạn bắt được ${result.captured} quân trắng.` : '');
@@ -244,6 +246,9 @@ export function start({ size, level, handicap, komi }, save = true) {
   clock.reset();
   app.gameMoves = [];
   $('analysis-output').textContent = '';
+  $('analysis-panel').hidden = $('fix-mistakes').hidden = true;
+  $('analyze-game').className = 'btn';
+  $('analyze-game').disabled = false;
   app.deadStones.clear();
   app.result = '';
   app.pendingPoint = -1;
