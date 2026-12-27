@@ -40,11 +40,13 @@ test('the footer is the one-line signature linking to the author, and offers sup
       foot = d.querySelector('footer');
     assert.ok(d.body.hasAttribute('data-support-shared'), f);
     assert.equal(d.querySelectorAll('[data-support-open]').length, 1, f);
-    assert.ok(foot.querySelector('[data-support-open]'), f);
+    // The shared script writes its label into the span; without one it would wipe the cup.
+    assert.ok(foot.querySelector('[data-support-open] > span.sr-only'), f);
+    assert.ok(foot.querySelector('[data-support-open] > svg'), f);
     assert.ok(foot.querySelector('a[href="https://thangldw.github.io/"]'), f);
     assert.equal(
       foot.querySelector('.signature').textContent.replace(/\s+/g, ' ').trim(),
-      'Crafted with care, stay steadfast, stay free © 2027 Thang Luu',
+      'Crafted with care, stay steadfast, stay free © Thang Luu',
       f
     );
   }
