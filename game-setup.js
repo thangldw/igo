@@ -36,8 +36,8 @@ export function renderRank() {
   $('rank-tip').hidden = !tip;
 }
 
-/** @param {string | null} size board size asked for in the URL */
-export function showSetup(size) {
+/** @param {string | null} size board size asked for in the URL @param {string | null} [level] opponent asked for */
+export function showSetup(size, level = null) {
   const saved = savedGame(),
     running = gameInProgress(),
     recent = loadResults().at(-1);
@@ -46,6 +46,7 @@ export function showSetup(size) {
     pick('size', String(recent?.size || 9));
   }
   if (size) pick('size', size);
+  if (level) pick('level', level);
   $('resume-box').hidden = !running;
   $('setup-title').textContent = running ? 'Ván của bạn vẫn còn đây' : 'Chọn đối thủ';
   if (running)

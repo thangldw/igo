@@ -33,6 +33,7 @@ import {
   weekDots,
 } from './study-state.js';
 import { transformPuzzle, variantFor } from './symmetry.js';
+import { MINE } from './mistakes.js';
 import { go, note, show } from './screens.js';
 import { $, feedback, reading, train } from './train-state.js';
 import { draw } from './train-board.js';
@@ -46,12 +47,7 @@ const href = (/** @type {Record<string, string>} */ params) => `?${new URLSearch
 /** Today's plan and the cards still to do; once the daily goal is met, the next few cards. */
 function today() {
   /** @type {any} */
-  const plan = dailyPlan(
-    train.bank,
-    train.study,
-    Date.now(),
-    stages.map((s) => s.id)
-  );
+  const plan = dailyPlan(train.bank, train.study, Date.now(), [MINE, ...stages.map((s) => s.id)]);
   const left = plan.goal - plan.done;
   /** @type {any[]} */
   const items = left > 0 ? plan.items.slice(0, left) : plan.items;
@@ -81,8 +77,16 @@ export function showHome() {
   $('today-start').hidden = !plan.items.length;
   $('today-start').textContent = plan.met ? 'Làm thêm' : plan.done ? 'Làm tiếp' : 'Bắt đầu';
 
+  const mine = inStage(MINE),
+    open = mine.filter((p) => isDue(p) || !recordOf(p)?.solves);
+  $('mine').hidden = !mine.length;
+  $('mine-line').textContent = open.length
+    ? `${open.length} thẻ chưa sửa xong, lấy từ các ván bạn đã chơi với máy.`
+    : `Đã sửa cả ${mine.length} thẻ. Chúng sẽ quay lại khi đến lúc ôn.`;
+  $('mine-open').textContent = open.length ? 'Sửa lỗi' : 'Làm lại';
+
   /** @type {any} */
-  const daily = dailyPuzzle(train.bank),
+  const daily = dailyPuzzle(train.bank.filter((p) => p.kind !== 'mistake')),
     solved = Boolean(daily && dailyDone(train.study, daily.id));
   $('daily-title').textContent = daily ? `${daily.title}${solved ? ', đã giải' : ''}` : '';
   $('daily-open').textContent = solved ? 'Làm lại' : 'Giải bài này';
@@ -179,11 +183,13 @@ export function openSession(mode, { stage = '', topic = '', problem = '' } = {})
   train.queue =
     mode === 'today'
       ? today().items
-      : mode === 'review'
-        ? candidates.filter(isDue)
-        : mode === 'test'
-          ? shuffle(pool).slice(0, 10)
-          : candidates;
+      : mode === MINE
+        ? mineQueue(candidates)
+        : mode === 'review'
+          ? candidates.filter(isDue)
+          : mode === 'test'
+            ? shuffle(pool).slice(0, 10)
+            : candidates;
   train.testResults = [];
   train.solvedIds = new Set();
   train.index = Math.max(
@@ -193,6 +199,13 @@ export function openSession(mode, { stage = '', topic = '', problem = '' } = {})
   if (!train.queue.length) return finish();
   load();
   show('solve');
+}
+
+/** Cards still to put right, newest game first; all of them once none is left. @param {any[]} cards */
+function mineQueue(cards) {
+  const newest = [...cards].sort((a, b) => b.at - a.at || a.move - b.move),
+    open = newest.filter((p) => isDue(p) || !recordOf(p)?.solves);
+  return (open.length ? open : newest).slice(0, 10);
 }
 
 /** Drops whatever the reading worker is still checking. */
@@ -219,7 +232,7 @@ export function load() {
   stopSession();
   train.busy = train.finished = train.assisted = train.attemptStarted = train.autoPlay = false;
   train.wrong = 0;
-  train.last = train.selected = -1;
+  train.selected = train.pending = -1;
   train.hinted = -2;
   train.hintLevel = 0;
   train.startedAt = Date.now();
@@ -229,6 +242,7 @@ export function load() {
     ? canonical
     : transformPuzzle(canonical, variantFor(recordOf(canonical)?.attempts || 0));
   const puzzle = train.puzzle;
+  train.last = puzzle.last ?? -1;
   train.board = empty(puzzle.size || 5);
   for (const [p, c] of puzzle.setup) train.board[p] = c;
   train.trace = [{ board: [...train.board], point: -1, color: 0 }];
@@ -258,7 +272,7 @@ export function load() {
   if (puzzle.kind === 'quiz') renderChoices($('answers'), puzzle.choices, answer);
   /** @type {Record<string, string>} */
   const address = train.mode === 'practice' ? {} : { mode: train.mode };
-  if (train.mode !== 'today') address.stage = train.stage;
+  if (train.mode !== 'today' && train.mode !== MINE) address.stage = train.stage;
   if (train.mode === 'practice' && train.topic !== 'all') address.topic = train.topic;
   if (!testing) address.problem = puzzle.id;
   note(address);
@@ -299,6 +313,10 @@ function finish() {
       first = ['Làm nốt', { mode: 'today' }];
       second = ['Về trang luyện tập', {}];
     } else second = ['Làm thêm vài thẻ', { mode: 'today' }];
+  } else if (mode === MINE || stage === MINE) {
+    title = solved ? 'Đã sửa xong lượt này!' : 'Chưa có thẻ nào từ ván của bạn';
+    text ||= 'Chơi xong một ván với máy rồi bấm “Tìm nước cần sửa”.';
+    second = ['Chơi một ván', {}];
   } else if (mode === 'test') {
     title = 'Xong bài kiểm tra!';
     text = testResultText(train.testResults, train.queue.length);
@@ -318,7 +336,10 @@ function finish() {
   $('done-secondary').hidden = !second;
   if (second) {
     $('done-secondary').textContent = second[0];
-    $('done-secondary').setAttribute('href', href(second[1]));
+    $('done-secondary').setAttribute(
+      'href',
+      second[0] === 'Chơi một ván' ? './index.html?play=1' : href(second[1])
+    );
   }
   show('done');
   scrollTo(0, 0);

@@ -21,7 +21,7 @@ export const $ = (id) => document.getElementById(id),
  *   wrong: number, assisted: boolean, attemptStarted: boolean, epoch: number,
  *   testResults: TestResult[], autoPlay: boolean, storageAvailable: boolean, streak: number,
  *   storageWritable: boolean, trace: TraceStep[], viewStep: number, hintLevel: number,
- *   startedAt: number
+ *   startedAt: number, pending: number
  * }} TrainState  bank items, the study record and the current puzzle are validated elsewhere.
  */
 /** @type {TrainState} */
@@ -56,6 +56,7 @@ export const train = {
   viewStep: -1,
   hintLevel: 0,
   startedAt: 0,
+  pending: -1,
 };
 
 export const reading = createReadingClient();

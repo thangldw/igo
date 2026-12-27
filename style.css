@@ -24,6 +24,36 @@
   --font-body:
     ui-rounded, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif;
   --nav: 0px;
+  --card: #fff;
+  --field: #fff;
+  --ink: #2b2a4c; /* text on gold, yellow and light pictures, in both themes */
+  --hover: #efecff;
+  --link: #5546b4;
+  --shade: #1c4a6b40;
+  color-scheme: light;
+}
+/* Dark: the boards keep their wood, only dimmer; card pictures stay light so stones read the same. */
+[data-theme='dark'] {
+  --igo-page: #14172b;
+  --igo-panel: #20243f;
+  --well: #353b63;
+  --igo-edge: #0b0d1a;
+  --igo-ink: #eceefb;
+  --igo-soft: #b3b9d9;
+  --note: #ffb877;
+  --igo-line: #8f82ea;
+  --dot: #4a5183;
+  --focus: #9dbdff;
+  --card: #2a2f52;
+  --field: #1a1e36;
+  --card-ink: #f1f2fc;
+  --hover: #3a4070;
+  --link: #b3a8ff;
+  --shade: #0009;
+  --wood: #d6a552;
+  --wood-line: #6b4413;
+  --wood-edge: #8f6222;
+  color-scheme: dark;
 }
 * {
   box-sizing: border-box;
@@ -114,7 +144,7 @@ main {
   z-index: 20;
   padding: 12px 16px;
   border-radius: 12px;
-  background: #fff;
+  background: var(--card);
   color: var(--card-ink);
 }
 .skip-link:focus {
@@ -148,6 +178,26 @@ main {
 .tabs {
   display: flex;
   gap: 4px;
+  margin-left: auto;
+}
+/* Light or dark: a stone that is half white, half black. */
+.theme {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+}
+.theme::before {
+  content: '';
+  position: absolute;
+  inset: 11px;
+  border: 2px solid var(--igo-ink);
+  border-radius: 50%;
+  background: linear-gradient(90deg, var(--igo-ink) 50%, var(--igo-page) 50%);
+}
+.theme:hover {
+  background: var(--igo-panel);
 }
 .tabs a {
   min-height: 44px;
@@ -251,7 +301,7 @@ body:is([data-at='lesson'], [data-at='game'], [data-at='solve']) :is(.topbar, .f
   opacity: 0.5;
 }
 .cd .btn2:hover:not(:disabled) {
-  background: #efecff;
+  background: var(--hover);
   color: var(--card-ink);
 }
 .quiet {
@@ -320,7 +370,7 @@ textarea {
   padding: 10px 14px;
   border: 2px solid var(--igo-line);
   border-radius: 14px;
-  background: #fff;
+  background: var(--field);
   color: var(--card-ink);
   font-size: 16px;
 }
@@ -373,7 +423,7 @@ input:is([type='checkbox'], [type='radio']) {
   height: 100%;
   padding: 10px 10px 14px;
   border-radius: 18px;
-  background: #fff;
+  background: var(--card);
   color: var(--card-ink);
   text-align: center;
   line-height: 1.35;
@@ -410,8 +460,33 @@ input:is([type='checkbox'], [type='radio']) {
   color: #fff;
 }
 .back .f {
-  background: repeating-linear-gradient(45deg, #6455c6 0 10px, #5b4cbc 10px 20px);
+  background: #6455c6;
   font: 700 44px/1 var(--title);
+}
+/* A face-down card shows its position dimly, with its number in the corner. */
+.back .pos {
+  width: 88%;
+  opacity: 0.85;
+}
+.back .pos path {
+  stroke: #a79bf0;
+}
+.back .pos circle {
+  stroke: #2b2a4c;
+}
+.no {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 8px;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  background: var(--gold);
+  color: var(--ink);
+  font: 700 16px/1 var(--font-body);
 }
 .back.next {
   background: var(--pink);
@@ -433,7 +508,7 @@ input:is([type='checkbox'], [type='radio']) {
   display: grid;
   place-items: center;
   border-radius: 14px;
-  background: var(--card-ink);
+  background: var(--ink);
   color: #fff;
   font: 700 14px/1 var(--font-body);
 }
@@ -511,7 +586,7 @@ input:is([type='checkbox'], [type='radio']) {
   margin-left: -91px;
   transform-origin: 50% 130%;
   transform: rotate(-24deg);
-  box-shadow: 0 6px 18px #1c4a6b40;
+  box-shadow: 0 6px 18px var(--shade);
 }
 .fan .cd:nth-child(2) {
   transform: rotate(-7deg);
@@ -529,6 +604,122 @@ input:is([type='checkbox'], [type='radio']) {
   justify-content: space-between;
   gap: 16px 40px;
   padding-block: 32px;
+}
+
+/* Today's session: steps in order, then the six phases */
+.coach {
+  padding-block: 0 44px;
+}
+.steps,
+.road {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.steps {
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  margin-bottom: 16px;
+}
+.step {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: 2px 14px;
+  align-items: center;
+  align-content: center;
+  height: 100%;
+  min-height: 96px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--card-ink);
+  text-decoration: none;
+  line-height: 1.35;
+  box-shadow: 0 4px 0 var(--igo-edge);
+}
+a.step {
+  transition: transform 0.15s;
+}
+a.step:hover {
+  transform: translateY(-3px);
+}
+.step b {
+  display: block;
+  font-size: 18px;
+}
+.step small,
+.step em {
+  color: var(--igo-soft);
+  font-size: 14px;
+  font-style: normal;
+}
+.step em {
+  grid-column: 2;
+}
+.tick {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--back);
+  color: #fff;
+  font: 700 18px/1 var(--font-body);
+}
+.done > .step .tick {
+  background: var(--gold);
+  color: var(--ink);
+}
+.step.locked {
+  background: var(--igo-panel);
+  color: var(--igo-ink);
+  box-shadow: none;
+}
+.step.locked .tick {
+  background: var(--well);
+  color: var(--igo-ink);
+}
+.road {
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+.road li {
+  padding: 12px 14px;
+  border-radius: 14px;
+}
+.road .now {
+  background: var(--card);
+  color: var(--card-ink);
+}
+.road b,
+.road small {
+  display: block;
+}
+.road small {
+  color: var(--igo-soft);
+  font-size: 14px;
+}
+.road .done b::after {
+  content: ' ✓';
+}
+progress {
+  display: block;
+  width: 100%;
+  height: 10px;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--well);
+}
+progress::-webkit-progress-bar {
+  background: var(--well);
+}
+progress::-webkit-progress-value {
+  background: var(--pink);
+}
+progress::-moz-progress-bar {
+  background: var(--pink);
 }
 
 /* Enlarged card */
@@ -564,7 +755,7 @@ input:is([type='checkbox'], [type='radio']) {
 /* Solving and playing */
 .desk {
   width: 100%;
-  max-width: 980px;
+  max-width: 1180px;
   min-height: 100dvh;
   margin-inline: auto;
   padding: 12px 20px 32px;
@@ -614,7 +805,7 @@ input:is([type='checkbox'], [type='radio']) {
 }
 .play {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
   grid-template-areas: 'board head' 'board under';
   grid-template-rows: auto 1fr;
   gap: 18px 36px;
@@ -652,7 +843,7 @@ input:is([type='checkbox'], [type='radio']) {
   position: relative;
   padding: 14px 18px;
   border-radius: 20px;
-  background: #fff;
+  background: var(--card);
   color: var(--card-ink);
   font-weight: 600;
   box-shadow: 0 4px 0 var(--igo-edge);
@@ -664,7 +855,7 @@ input:is([type='checkbox'], [type='radio']) {
   left: -12px;
   margin-top: -10px;
   border: 10px solid transparent;
-  border-right: 14px solid #fff;
+  border-right: 14px solid var(--card);
   border-left: 0;
 }
 .answers {
@@ -678,7 +869,7 @@ input:is([type='checkbox'], [type='radio']) {
   min-height: 54px;
   padding: 10px 18px;
   border-radius: 16px;
-  background: #fff;
+  background: var(--card);
   color: var(--card-ink);
   font-weight: 600;
   text-align: left;
@@ -694,6 +885,7 @@ input:is([type='checkbox'], [type='radio']) {
 }
 .answers button.no {
   background: #ffe08a;
+  color: var(--ink);
   text-decoration: line-through;
 }
 .won {
@@ -743,8 +935,27 @@ input:is([type='checkbox'], [type='radio']) {
   width: min(100%, var(--fit));
   padding: 24px;
   border-radius: 14px;
-  background: var(--wood);
-  box-shadow: 0 8px 0 var(--wood-edge);
+  background:
+    linear-gradient(100deg, #ffffff2b, #ffffff00 38%, #5a340014 72%, #ffffff1f),
+    repeating-linear-gradient(
+      91.5deg,
+      #7a4a0f1c 0 1px,
+      #7a4a0f00 1px 6px,
+      #7a4a0f12 6px 8px,
+      #7a4a0f00 8px 15px
+    ),
+    repeating-linear-gradient(
+      88.8deg,
+      #fff2 0 2px,
+      #fff0 2px 23px,
+      #7a4a0f14 23px 25px,
+      #7a4a0f00 25px 41px
+    ),
+    var(--wood);
+  box-shadow:
+    inset 0 1px 0 #ffffff59,
+    0 8px 0 var(--wood-edge),
+    0 18px 30px var(--shade);
 }
 .goban > button {
   position: relative;
@@ -862,13 +1073,15 @@ input:is([type='checkbox'], [type='radio']) {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  box-shadow: 1px 2px 3px #49361f77;
+  box-shadow:
+    1px 2px 2px #3b250a66,
+    2px 5px 7px #3b250a4d;
 }
 .stone.black {
-  background: radial-gradient(circle at 32% 26%, #4c504c, #181d19 60%, #101410);
+  background: radial-gradient(circle at 33% 27%, #6b7270, #2a302e 26%, #141917 62%, #090c0b);
 }
 .stone.white {
-  background: radial-gradient(circle at 32% 26%, #fff, #f4f2e9 60%, #d5d4c9);
+  background: radial-gradient(circle at 33% 27%, #fff 12%, #f8f6ee 48%, #e2dfd3 80%, #c3bfb0);
 }
 .stone.last::after {
   content: '';
@@ -1005,12 +1218,13 @@ legend {
   font-size: 18px;
 }
 .pick :checked + .cd {
-  background: #fff;
+  background: var(--card);
   color: var(--card-ink);
   box-shadow: 0 0 0 4px var(--gold);
 }
 .pick :checked + .cd .f {
   background: #fff0b8;
+  color: var(--ink);
 }
 .pick :checked + .cd b::before {
   content: '✓ ';
@@ -1108,7 +1322,7 @@ legend {
   width: 120px;
 }
 .result .btn2 {
-  border-color: var(--back);
+  border-color: var(--igo-line);
 }
 .result .btn {
   margin-block: 8px 4px;
@@ -1121,24 +1335,25 @@ legend {
   font-size: 15px;
 }
 .winrate-figure {
-  margin: 0;
+  margin: 20px 0 0;
 }
 .winrate-figure svg {
   display: block;
   width: 100%;
   border-radius: 12px;
-  background: #fff;
+  background: var(--card);
 }
 .wr-mid {
-  stroke: #2b2a4c55;
+  stroke: var(--igo-soft);
   stroke-dasharray: 3 4;
 }
 .wr-area {
-  fill: #5546b422;
+  fill: var(--link);
+  fill-opacity: 0.16;
 }
 .wr-line {
   fill: none;
-  stroke: var(--back);
+  stroke: var(--link);
   stroke-width: 2;
   stroke-linejoin: round;
 }
@@ -1435,5 +1650,17 @@ legend {
   50% {
     transform: translate(3px, -4px);
     opacity: 0.4;
+  }
+}
+
+/* Screens fade in. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-screen]:not(body) {
+    animation: appear 0.22s ease-out;
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
   }
 }

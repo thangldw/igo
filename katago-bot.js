@@ -170,5 +170,12 @@ export function netSearch(net, board, n, color, history, recent, komi, opts = {}
     .sort((a, b) => /** @type {Node} */ (b.node).N - /** @type {Node} */ (a.node).N)[0];
   if (!best) return netMove(net, board, n, color, history, recent, komi);
   const bn = /** @type {Node} */ (best.node);
-  return { point: best.point, winrate: 1 - bn.W / bn.N, visits };
+  const moves = (root.children || [])
+    .filter((k) => k.node?.N && !k.illegal)
+    .map((k) => {
+      const node = /** @type {Node} */ (k.node);
+      return { point: k.point, winrate: 1 - node.W / node.N, visits: node.N };
+    })
+    .sort((a, b) => b.visits - a.visits);
+  return { point: best.point, winrate: 1 - bn.W / bn.N, visits, moves };
 }

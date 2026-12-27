@@ -3,7 +3,14 @@
 import { group } from './engine.js';
 import { trueEyes } from './reading.js';
 import { turnStatusText, depthStatusText, attemptStatusText } from './train-view.js';
-import { colorName, span, createPoint, appendStone, appendEdgeLabels } from './board-view.js';
+import {
+  isStarPoint,
+  colorName,
+  span,
+  createPoint,
+  appendStone,
+  appendEdgeLabels,
+} from './board-view.js';
 import { $, coordinate, train } from './train-state.js';
 import { selectPoint } from './train-play.js';
 
@@ -25,7 +32,13 @@ export function draw() {
       ? group(train.board, train.selected, size).liberties
       : [];
   for (let i = 0; i < train.board.length; i++) {
-    const button = createPoint(i, size, train.viewStep < 0 && i === train.hinted ? 'hinted' : '');
+    const button = createPoint(
+      i,
+      size,
+      train.viewStep < 0 && i === train.hinted ? 'hinted' : '',
+      i === train.pending ? 'pending-point' : ''
+    );
+    if (train.puzzle.kind === 'mistake' && isStarPoint(i, size)) button.append(span('star-point'));
     button.setAttribute(
       'aria-label',
       `${coordinate(i, size)}: ${colorName(shown[i])}${train.puzzle.kind === 'reading' && i === train.puzzle.target ? ', mục tiêu' : ''}${liberties.includes(i) ? ', khí' : ''}${eyes.includes(i) ? ', mắt thật' : ''}`
@@ -45,22 +58,25 @@ export function draw() {
     root.append(button);
   }
   renderTrace();
-  const reading = train.puzzle.kind === 'reading';
+  const reading = train.puzzle.kind === 'reading',
+    mistake = train.puzzle.kind === 'mistake';
   $('turn').textContent = turnStatusText({
     viewStep: train.viewStep,
     finished: train.finished,
     mode: train.mode,
     wrong: train.wrong,
     busy: train.busy,
-    reading,
+    reading: reading || mistake,
   });
-  $('depth').textContent = depthStatusText({
-    reading,
-    hasBoard: Boolean(train.puzzle.size),
-    depth: train.puzzle.depth,
-    viewStep: train.viewStep,
-    remaining: train.remaining,
-  });
+  $('depth').textContent = mistake
+    ? `Nước ${train.puzzle.move} của ván`
+    : depthStatusText({
+        reading,
+        hasBoard: Boolean(train.puzzle.size),
+        depth: train.puzzle.depth,
+        viewStep: train.viewStep,
+        remaining: train.remaining,
+      });
   $('puzzle-pass').disabled = train.busy || train.finished;
   $('hint').textContent =
     train.puzzle.kind === 'reading' && train.hintLevel
@@ -73,7 +89,7 @@ export function draw() {
   next.className = train.finished ? 'btn' : 'btn2';
   next.textContent = !train.finished ? 'Bỏ qua thẻ này' : last ? 'Xong' : 'Thẻ tiếp theo';
   $('retry').hidden = testing || !(train.finished || train.wrong || train.trace.length > 1);
-  $('hint').hidden = testing || !reading || train.finished;
+  $('hint').hidden = testing || !(reading || mistake) || train.finished;
   $('puzzle-more').hidden = testing || (!reading && train.finished);
   $('solution').disabled = train.busy || train.finished;
   $('inspect-row').hidden = $('puzzle-pass').hidden = !reading;

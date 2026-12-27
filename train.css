@@ -1,4 +1,10 @@
 /* Extras of the training page: today's cards, the seven decks, progress and solving. */
+:root {
+  --good: #2c7a45;
+}
+[data-theme='dark'] {
+  --good: #7fdc9b;
+}
 .gap {
   margin-top: 40px;
 }
@@ -16,6 +22,22 @@
 .today > .btn {
   min-width: 260px;
 }
+.mine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-top: 32px;
+}
+.mine > .btn2 {
+  margin-top: 0;
+}
+/* Big decks: cards out of sight are not laid out. */
+#deck > li {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 250px;
+}
 .extras {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -32,6 +54,7 @@
 }
 .extras label {
   width: 100%;
+  margin-bottom: 16px;
 }
 .stages {
   list-style: none;
@@ -75,33 +98,13 @@
   width: 72px;
   height: 88px;
   border-radius: 12px;
-  background: #fff;
+  background: var(--card);
   color: var(--card-ink);
   box-shadow:
     5px 4px 0 #9a8df0,
     10px 8px 0 #7a6bd6;
   font: 700 34px/1 var(--title);
 }
-progress {
-  display: block;
-  width: 100%;
-  height: 10px;
-  margin-top: 8px;
-  border: 0;
-  border-radius: 5px;
-  overflow: hidden;
-  background: var(--well);
-}
-progress::-webkit-progress-bar {
-  background: var(--well);
-}
-progress::-webkit-progress-value {
-  background: var(--pink);
-}
-progress::-moz-progress-bar {
-  background: var(--pink);
-}
-
 /* Card marks: solved, solved alone (gold edge), remembered (gold edge and star), due */
 .cd.gold {
   box-shadow: 0 0 0 4px var(--gold);
@@ -109,7 +112,7 @@ progress::-moz-progress-bar {
 .cd.gold .mark,
 .legend .gold {
   background: var(--gold);
-  color: var(--card-ink);
+  color: var(--ink);
 }
 .cd.due .mark,
 .legend .due {
@@ -188,7 +191,7 @@ progress::-moz-progress-bar {
   opacity: 0.55;
 }
 .badge-row li.earned {
-  background: #fff;
+  background: var(--card);
   filter: none;
   opacity: 1;
 }
@@ -319,7 +322,7 @@ progress::-moz-progress-bar {
   padding: 12px 22px;
   border-radius: 24px;
   background: var(--gold);
-  color: var(--card-ink);
+  color: var(--ink);
   transform: translateX(-50%);
   pointer-events: none;
 }
@@ -343,10 +346,11 @@ progress::-moz-progress-bar {
 }
 .answers button.correct::before {
   content: '✓ ';
-  color: #2c7a45;
+  color: var(--good);
 }
 .answers button.incorrect {
   background: #ffe08a;
+  color: var(--ink);
   text-decoration: line-through;
 }
 .answers:empty {

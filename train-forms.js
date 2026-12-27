@@ -1,7 +1,13 @@
 // Form handlers of the training page: backup export/import and the post-game journal.
 import { exportBackup, parseBackup } from './backup.js';
 
-const EXTRA_KEYS = ['igo-progress', 'igo-current-lesson-v1'];
+const EXTRA_KEYS = [
+  'igo-progress',
+  'igo-current-lesson-v1',
+  'igo-coach-v1',
+  'igo-mistakes-v1',
+  'igo-rank-v1',
+];
 const MAX_BACKUP_BYTES = 2e6;
 
 /** Other app data that travels with a backup. @param {Pick<Storage, 'getItem'>} [storage] */

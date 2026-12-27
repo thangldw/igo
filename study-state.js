@@ -5,7 +5,7 @@
 /** @typedef {{ date: string, url: string, note: string, stage: string }} GameNote */
 /** @typedef {Record<string, number>} Activity  Solved count per ISO day (YYYY-MM-DD). */
 /** @typedef {{ version: 1, records: Record<string, PuzzleRecord>, games: GameNote[], activity: Activity, goal: number }} StudyState */
-/** @typedef {{ id: string, topic: string, stage: string }} BankItem */
+/** @typedef {{ id: string, topic: string, stage: string, kind?: string }} BankItem */
 const DAY = 86400000;
 export const DEFAULT_GOAL = 5;
 /** @returns {StudyState} */
@@ -116,7 +116,7 @@ export function recordMiss(state, id, now = Date.now()) {
 /** @param {number} now */
 function localDay(now) {
   const d = new Date(now);
-  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 /**
  * @param {StudyState} state
@@ -186,10 +186,7 @@ export function studyStats(bank, state, now = Date.now()) {
 
 // Activity: solved problems per local calendar day (zero-padded so keys sort), capped to 90 days.
 /** @param {number} [now] */
-export const isoDay = (now = Date.now()) => {
-  const d = new Date(now);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
+export const isoDay = (now = Date.now()) => localDay(now);
 /**
  * @param {StudyState} state
  * @param {number} [now]
@@ -275,7 +272,29 @@ export function topicStats(bank, state, now = Date.now()) {
         Number(b.weak) - Number(a.weak) || b.due - a.due || a.topic.localeCompare(b.topic, 'vi')
     );
 }
-// Today's plan: due reviews first (oldest first, max 3), then fresh problems in curriculum order until the daily goal.
+/**
+ * Stages the reader already handles: enough different problems tried, nearly all solved alone.
+ * Their remaining problems wait until the harder stages have been seen.
+ * @param {BankItem[]} bank @param {StudyState} state @returns {Set<string>}
+ */
+export function masteredStages(bank, state) {
+  /** @type {Map<string, { tried: number, clean: number }>} */
+  const seen = new Map();
+  for (const p of bank) {
+    const r = state.records[p.id];
+    if (!r?.attempts) continue;
+    const s = seen.get(p.stage) || { tried: 0, clean: 0 };
+    s.tried++;
+    if (r.clean > 0 && !r.misses) s.clean++;
+    seen.set(p.stage, s);
+  }
+  return new Set(
+    [...seen].filter(([, s]) => s.tried >= 12 && s.clean / s.tried >= 0.85).map(([id]) => id)
+  );
+}
+
+// Today's plan: due reviews first (oldest first, at most 60% of the goal), then fresh problems in
+// curriculum order until the daily goal. Kinds of problem are spread evenly through a stage.
 /**
  * @param {BankItem[]} bank
  * @param {StudyState} state
@@ -289,14 +308,30 @@ export function dailyPlan(bank, state, now = Date.now(), stageOrder = []) {
     const i = stageOrder.indexOf(id);
     return i < 0 ? 99 : i;
   };
+  const mastered = masteredStages(bank, state),
+    /** @type {Map<string, number>} */
+    totals = new Map(),
+    /** @type {Map<string, { group: string, at: number }>} */
+    place = new Map();
+  for (const p of bank) {
+    const group = `${p.stage} ${p.kind}`,
+      at = totals.get(group) || 0;
+    totals.set(group, at + 1);
+    place.set(p.id, { group, at });
+  }
+  /** Where a problem comes in the whole course; the fraction spreads the kinds within a stage. @param {BankItem} p */
+  const order = (p) => {
+    const { group, at } = place.get(p.id);
+    return rank(p.stage) + (mastered.has(p.stage) ? 100 : 0) + at / totals.get(group);
+  };
   const due = bank
     .filter((p) => needsReview(state.records[p.id], now))
     .sort((a, b) => state.records[a.id].due - state.records[b.id].due)
-    .slice(0, Math.min(3, goal));
+    .slice(0, Math.ceil(goal * 0.6));
   const taken = new Set(due.map((p) => p.id));
   const fresh = bank
     .filter((p) => !state.records[p.id]?.attempts && !taken.has(p.id))
-    .sort((a, b) => rank(a.stage) - rank(b.stage));
+    .sort((a, b) => order(a) - order(b));
   const items = [...due, ...fresh.slice(0, Math.max(goal - due.length, 0))];
   return { goal, done: todayCount(state, now), due: due.length, items };
 }

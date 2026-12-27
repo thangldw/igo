@@ -1,4 +1,5 @@
 import { restoreStudy } from './study-state.js';
+import { MISTAKES_KEY, parseMistakes } from './mistakes.js';
 // Portable backup of study progress. The envelope is versioned; the study payload goes through restoreStudy
 // so unknown problem ids and malformed fields are dropped exactly as they are on a normal load.
 export const BACKUP_KIND = 'igo-backup';
@@ -35,12 +36,14 @@ export function parseBackup(text, validIds) {
     Array.isArray(payload.records)
   )
     return { ok: false, error: 'Không phải file sao lưu tiến độ Igo.' };
-  const study = restoreStudy(JSON.stringify(payload), validIds);
   /** @type {Record<string, string>} */
   const extras = {};
   if (data.extras && typeof data.extras === 'object')
     for (const [k, v] of Object.entries(data.extras))
       if (/^igo-[\w-]+$/.test(k) && typeof v === 'string' && v.length < 200000) extras[k] = v;
+  // Cards from the reader's own games arrive in the same file as their records.
+  const mine = parseMistakes(extras[MISTAKES_KEY] ?? null).map((m) => m.id),
+    study = restoreStudy(JSON.stringify(payload), [...validIds, ...mine]);
   return {
     ok: true,
     study,

@@ -18,6 +18,8 @@ import { go, leave, startRouting } from './screens.js';
 import { lessons } from './lessons.js';
 import { loadProgress } from './lesson-storage.js';
 import { growthStage } from './growth.js';
+import { MINE, loadMistakes, mistakePuzzle } from './mistakes.js';
+import { loadCoach } from './coach-store.js';
 import { setGrowth } from './stone-art.js';
 
 setGrowth(growthStage(loadProgress(lessons), lessons));
@@ -41,13 +43,17 @@ $('test-form').onsubmit = (/** @type {Event} */ event) => {
 };
 document.addEventListener('click', (event) => {
   if (/** @type {HTMLElement} */ (event.target).closest('[data-leave]'))
-    leave(train.mode === 'today' ? {} : { stage: train.stage });
+    leave(train.mode === 'today' || train.stage === MINE ? {} : { stage: train.stage });
 });
 
 $('solution').onclick = () => {
   if (!train.puzzle || train.busy || train.finished || train.mode === 'test') return;
   if (train.viewStep >= 0) {
     feedback('Bấm “Trở lại thế hiện tại” trước khi xem lời giải.');
+    return;
+  }
+  if (train.puzzle.kind === 'mistake') {
+    getHint(true);
     return;
   }
   markAssisted();
@@ -69,6 +75,14 @@ $('inspect').onchange = () => {
   draw();
 };
 
+/** Puts the cards from the reader's own games in the bank, in front of the course. */
+function addMistakes() {
+  train.bank = [
+    ...loadMistakes().map(mistakePuzzle),
+    ...train.bank.filter((p) => p.kind !== 'mistake'),
+  ];
+}
+
 setupBackup({
   exportButton: $('backup-export'),
   importInput: $('backup-import'),
@@ -76,6 +90,7 @@ setupBackup({
   getStudy: () => train.study,
   getBankIds: () => train.bank.map((p) => p.id),
   onImport: (result) => {
+    addMistakes();
     train.study = result.study;
     train.storageWritable = train.storageAvailable = true;
     save();
@@ -98,14 +113,16 @@ setupJournalForm({
 });
 
 try {
-  const response = await fetch('./reading-bank.json');
-  if (!response.ok) throw Error('BANK');
-  train.bank = buildBank(await response.json());
+  const responses = await Promise.all([fetch('./reading-bank.json'), fetch('./reading-more.json')]);
+  if (responses.some((r) => !r.ok)) throw Error('BANK');
+  train.bank = buildBank((await Promise.all(responses.map((r) => r.json()))).flat());
+  addMistakes();
   const loaded = loadStudy(
     KEY,
     train.bank.map((p) => p.id)
   );
   train.study = loaded.study;
+  train.study.goal = loadCoach().today.cards;
   train.storageAvailable = loaded.available;
   train.storageWritable = loaded.writable;
   save();
@@ -116,6 +133,7 @@ try {
       mode = params.get('mode'),
       topic = params.get('topic') || '';
     if (mode === 'today') return openSession('today', { problem: problem?.id });
+    if (mode === MINE) return openSession(MINE, { stage: MINE, problem: problem?.id });
     if (mode === 'review' || mode === 'test')
       return openSession(mode, { stage: known(params.get('stage')) || stages[0].id });
     if (problem)
