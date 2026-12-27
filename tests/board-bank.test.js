@@ -81,3 +81,32 @@ test('cards name points by letter only, so a turned board keeps its text', () =>
   assert.notDeepEqual(turned.points, card.points);
   for (const q of turned.points) assert.ok(!turned.setup.some(([s]) => s === q));
 });
+test('every opening shows one principle, and its move leads both others', () => {
+  const openings = JSON.parse(
+      readFileSync(new URL('../opening-bank.json', import.meta.url), 'utf8')
+    ),
+    all = [...bank, ...openings];
+  assert.ok(openings.length >= 50);
+  assert.equal(new Set(all.map((p) => p.id)).size, all.length);
+  for (const p of openings) {
+    const b = boardOf(p),
+      n = p.size,
+      line = (q) =>
+        1 + Math.min(q % n, n - 1 - (q % n), Math.floor(q / n), n - 1 - Math.floor(q / n)),
+      count = (c) => b.filter((v) => v === c).length;
+    assert.equal(count(1), count(2), p.id);
+    assert.equal(b[p.last], 2, p.id);
+    for (const q of p.points) assert.ok(move(b, q, 1, n).board, p.id);
+    p.values.forEach((v, i) => i === p.answer || assert.ok(p.values[p.answer] - v >= 6, p.id));
+    const best = p.points[p.answer];
+    if (p.theme === 'low') assert.ok([3, 4].includes(line(best)), p.id);
+    if (p.theme === 'empty')
+      for (const [q] of p.setup)
+        assert.ok(
+          Math.abs((q % n) - (best % n)) > 3 ||
+            Math.abs(Math.floor(q / n) - Math.floor(best / n)) > 3,
+          p.id
+        );
+  }
+  for (const c of boardCards(openings)) assert.doesNotMatch(c.explanation, /undefined|[A-T]\d/);
+});

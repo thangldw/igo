@@ -699,6 +699,7 @@ test.describe('service worker', () => {
       '/train.js',
       '/reading-more.json',
       '/board-bank.json',
+      '/opening-bank.json',
       '/theme.js',
       '/reading-bank.json',
       '/lesson-screen.js',

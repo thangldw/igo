@@ -68,7 +68,7 @@ export function tipText(puzzle) {
   if (puzzle.points)
     return puzzle.area === 'end'
       ? 'Đếm xem mỗi nước thêm được mấy điểm cho Đen và bớt mấy điểm của Trắng. Đừng quên xem Trắng đáp thế nào.'
-      : 'Xem nhóm nào đang yếu trước. Nếu không có gì gấp, tìm chỗ rộng nhất trên bàn. Thế cờ lấy từ ván KataGo tự chơi.';
+      : 'Xem nhóm nào đang yếu trước. Nếu không có gì gấp, tìm chỗ rộng nhất trên bàn. Đáp án là nước KataGo đánh giá cao nhất trong ba nước, không hẳn là nước hay nhất trên bàn.';
   if (puzzle.kind !== 'reading')
     return 'Chỉ dùng các điều kiện trong đề để chọn đáp án. Nếu có hình bàn 19×19, đó là hình minh họa cho tình huống, không phải lời giải đã được AI kiểm tra.';
   return puzzle.goal === 'eyes'

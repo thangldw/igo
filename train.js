@@ -118,10 +118,11 @@ try {
     fetch('./reading-bank.json'),
     fetch('./reading-more.json'),
     fetch('./board-bank.json'),
+    fetch('./opening-bank.json'),
   ]);
   if (responses.some((r) => !r.ok)) throw Error('BANK');
-  const [first, more, boards] = await Promise.all(responses.map((r) => r.json()));
-  train.bank = [...buildBank([...first, ...more]), ...boardCards(boards)];
+  const [first, more, boards, openings] = await Promise.all(responses.map((r) => r.json()));
+  train.bank = [...buildBank([...first, ...more]), ...boardCards([...boards, ...openings])];
   addMistakes();
   const loaded = loadStudy(
     KEY,
