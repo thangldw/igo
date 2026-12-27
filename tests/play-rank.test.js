@@ -24,6 +24,25 @@ test('rating rises with wins against stronger levels and falls with losses', () 
   // Handicap help makes a win count for less.
   assert.ok(ratingFrom([g('mcts', true)]) > ratingFrom([g('mcts', true, { handicap: 4 })]));
   assert.equal(rankName(3050), '1 dan');
+  assert.equal(rankName(-250), '30 kyu');
+});
+
+test('beating the bots without the network does not claim more than about 20 kyu', () => {
+  const wins = (level, n) => Array.from({ length: n }, () => g(level, true));
+  assert.ok(ratingFrom(wins('master', 20)) < 1100);
+  assert.ok(ratingFrom(wins('net', 5)) > ratingFrom(wins('master', 20)) - 400);
+});
+
+test('a handicap stone counts for more on a smaller board', () => {
+  const win = (size) => ratingFrom([g('net', true, { size, handicap: 5 })]) - ratingFrom([]);
+  assert.ok(win(9) < win(13) && win(13) < win(19));
+});
+
+test('the step up to the network suggests taking stones', () => {
+  assert.match(
+    suggestion([g('master', true), g('master', true), g('master', true)], 'master'),
+    /chấp 4–5/
+  );
 });
 
 test('day streak counts consecutive days ending today or yesterday', () => {
