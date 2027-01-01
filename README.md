@@ -12,7 +12,7 @@ A free web app that teaches Go (cờ vây) from zero, in Vietnamese. It plans ab
 | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
 | [Học](https://thangldw.github.io/igo/) (learn)                     | 18 lessons, from placing a stone to ko, seki and endgame, with today's session and the six-month road |
 | [Luyện tập](https://thangldw.github.io/igo/train.html) (train)     | 1,356 problems with hints, spaced review, a problem of the day, streaks and badges                    |
-| [Chơi với máy](https://thangldw.github.io/igo/?play=1) (play)      | Games on 9×9, 13×13 or 19×19 against seven levels, from beginner to a KataGo network                  |
+| [Chơi với máy](https://thangldw.github.io/igo/?play=1) (play)      | Games on 9×9, 13×13 or 19×19 against eleven levels, from beginner to a KataGo network                 |
 | [Xem lại ván](https://thangldw.github.io/igo/review.html) (review) | Open an SGF file or a public OGS game, try variations and write notes                                 |
 
 **The plan.** 180 sessions in six phases, moving from 9×9 to 19×19. Only finished sessions count, so a missed day costs nothing. The aim after six months of regular study is about 12–10 kyu. That is a goal, not a promise.
@@ -33,16 +33,21 @@ A free web app that teaches Go (cờ vây) from zero, in Vietnamese. It plans ab
 
 The app shows a rank estimate from your games against the computer. It is rough: play rated people to learn your real rank.
 
-In December 2026 the seven computer levels were compared with real players. In positions from 104 public ranked 9×9 games on [OGS](https://online-go.com), each level chose a move, and the network, with search, judged how much that move and the player's own move gave away.
+The eleven computer levels were placed in December 2026 with two measurements on 9×9:
 
-| Level                | Plays about as well as                                               |
-| -------------------- | -------------------------------------------------------------------- |
-| Dễ, Cơ bản, Tìm kiếm | below 25 kyu                                                         |
-| Mạnh, Rất mạnh       | about 27 kyu (95% range: 20 kyu to beyond 30)                        |
-| AI                   | about 1 kyu; counted as 4 kyu, because the judge is the same network |
-| AI đọc sâu           | too close to the judge to measure; counted as 1 kyu                  |
+1. In positions from 104 public ranked games on [OGS](https://online-go.com), the network, with search, judged how much each level's move gave away compared with the real player's move.
+2. The levels played whole games against each other, 10 to 94 per pairing.
 
-This compares moves, not game results, and only on 9×9. There is a wide gap between Rất mạnh and AI, so take handicap stones to bridge it.
+| Level                 | Plays about as well as             |
+| --------------------- | ---------------------------------- |
+| Dễ, Cơ bản, Tìm kiếm  | below 24 kyu                       |
+| AI Mầm                | 20 kyu                             |
+| Mạnh, AI Lá, Rất mạnh | 14, 13 and 12 kyu                  |
+| AI Nụ, AI Hoa         | 10 and 7 kyu                       |
+| Máy AI                | 2 kyu                              |
+| Máy AI đọc sâu        | stronger than Máy AI, not measured |
+
+Expect errors of several kyu, more at the weak end. The judge is the same network that plays the AI levels, and no level has played rated people. On 13×13 and 19×19 the levels have not been measured.
 
 Stage labels in training (30 kyu to 3 dan) are study goals and are not calibrated.
 

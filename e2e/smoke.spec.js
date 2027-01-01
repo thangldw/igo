@@ -327,7 +327,7 @@ test('a new game starts from the opponent cards, is saved and can be carried on'
 }) => {
   const errors = noErrors(page);
   await page.goto('/?play=1');
-  await expect(page.locator('input[name=level]')).toHaveCount(7);
+  await expect(page.locator('input[name=level]')).toHaveCount(11);
   await expect(page.locator('input[name=level]:checked')).toHaveValue('easy');
   await expect(page.locator('input[name=size]:checked')).toHaveValue('9');
   await page.locator('#new-game').click();
@@ -389,6 +389,21 @@ test('the search-level bot replies through the worker; handicap lets it move fir
   await page.locator('#new-game').click();
   await expect(page.locator('#board button')).toHaveCount(169);
   await expect(page.locator('#board .stone')).toHaveCount(3, { timeout: 20000 });
+});
+
+test('a weaker network level loads the network and replies', async ({ page }) => {
+  test.setTimeout(60000);
+  await page.goto('/?play=1');
+  await page.locator('.pick:has([value=net20])').click();
+  await page.locator('#new-game').click();
+  for (const stones of [1, 3]) {
+    const empty = await page
+      .locator('#board button')
+      .evaluateAll((all) => all.findIndex((b, i) => i >= 38 && !b.querySelector('.stone')));
+    await playAt(page, empty);
+    await expect(page.locator('#board .stone')).toHaveCount(stones + 1, { timeout: 40000 });
+  }
+  await expect(page.locator('body')).not.toContainText('máy đã dùng mức Cơ bản');
 });
 
 test('a finished game: dead-stone help, settled result, analysis, review', async ({ page }) => {

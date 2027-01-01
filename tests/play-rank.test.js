@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ratingFrom, rankName, dayStreak, suggestion, gameId } from '../play-rank.js';
+import { BOT_RATING, ratingFrom, rankName, dayStreak, suggestion, gameId } from '../play-rank.js';
 
 const g = (level, won, extra = {}) => ({
   id: String(Math.random()),
@@ -27,21 +27,16 @@ test('rating rises with wins against stronger levels and falls with losses', () 
   assert.equal(rankName(-250), '30 kyu');
 });
 
-test('beating the bots without the network does not claim more than about 20 kyu', () => {
-  const wins = (level, n) => Array.from({ length: n }, () => g(level, true));
-  assert.ok(ratingFrom(wins('master', 20)) < 1100);
-  assert.ok(ratingFrom(wins('net', 5)) > ratingFrom(wins('master', 20)) - 400);
-});
-
 test('a handicap stone counts for more on a smaller board', () => {
   const win = (size) => ratingFrom([g('net', true, { size, handicap: 5 })]) - ratingFrom([]);
   assert.ok(win(9) < win(13) && win(13) < win(19));
 });
 
-test('the step up to the network suggests taking stones', () => {
-  assert.match(
-    suggestion([g('master', true), g('master', true), g('master', true)], 'master'),
-    /chấp 4–5/
+test('bot ratings rise with every level', () => {
+  const r = Object.values(BOT_RATING);
+  assert.deepEqual(
+    r,
+    [...r].sort((a, b) => a - b)
   );
 });
 

@@ -26,6 +26,26 @@ test('KataGo policy captures a stone in atari and opens near the centre on 9x9',
   assert.equal(r.point, at('E', 4));
 });
 
+test('a temperature spreads the choice over legal moves and still finds the likely ones', () => {
+  const empty = new Array(81).fill(0);
+  let seed = 5;
+  const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  const played = (temperature) =>
+    Array.from({ length: 30 }, () =>
+      netMove(net, empty, 9, 1, [empty.join('')], [], 6.5, { temperature, random })
+    ).map((m) => m.point);
+  const calm = new Set(played(0.3)),
+    wild = new Set(played(3));
+  assert.ok(wild.size > calm.size && [...wild].every((p) => p >= 0 && p < 81));
+});
+
+test('a weaker level also passes on a settled board', () => {
+  const b = new Array(81).fill(0).map((_, i) => (i % 9 === 3 ? 1 : i % 9 === 5 ? 2 : 0));
+  for (let r = 0; r < 9; r++) b[r * 9 + 4] = r % 2 ? 1 : 2;
+  const r = netMove(net, b, 9, 2, [b.join('')], [10, -1], 6.5, { temperature: 3 });
+  assert.equal(r.point, -1);
+});
+
 test('KataGo bot passes after the opponent passes on a settled board', () => {
   // Black owns columns A-D, White owns F-J, both walls solid: nothing is left to play.
   const b = new Array(81).fill(0).map((_, i) => (i % 9 === 3 ? 1 : i % 9 === 5 ? 2 : 0));

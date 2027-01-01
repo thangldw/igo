@@ -10,7 +10,7 @@ import {
 } from './game-record.js';
 import { readItem, writeItem } from './lesson-storage.js';
 import { $, app, clock, message, search } from './play-state.js';
-import { LEVELS, levelName } from './opponents.js';
+import { LEVELS, levelName, usesNet } from './opponents.js';
 import { draw } from './board-draw.js';
 import { feel, play } from './game-feel.js';
 import { track } from './metrics.js';
@@ -176,18 +176,12 @@ export function reply() {
     draw();
   };
   const level = $('bot-level').value;
-  if (
-    level === 'search' ||
-    level === 'mcts' ||
-    level === 'master' ||
-    level === 'net' ||
-    level === 'netpro'
-  ) {
+  if (level === 'search' || level === 'mcts' || level === 'master' || usesNet(level)) {
     search
       .run(
         level === 'search'
           ? { type: 'move', board: app.board, size: app.n, history: app.history }
-          : level === 'net' || level === 'netpro'
+          : usesNet(level)
             ? {
                 type: 'net',
                 board: app.board,
@@ -196,6 +190,7 @@ export function reply() {
                 komi: app.komi,
                 recent: app.gameMoves.slice(-5).map((m) => m.point),
                 timeMs: level === 'netpro' ? 3000 : 0,
+                temperature: LEVELS.find((l) => l.id === level)?.temperature,
               }
             : {
                 type: 'mcts',
