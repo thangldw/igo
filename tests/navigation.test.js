@@ -39,7 +39,7 @@ test('the header offers support and the footer is the one-line signature linking
     const d = doc(f),
       foot = d.querySelector('footer'),
       head = d.querySelector('header.topbar');
-    assert.ok(d.body.hasAttribute('data-support-shared'), f);
+    assert.equal(d.body.getAttribute('data-support-shared'), 'coffee', f);
     assert.equal(d.querySelectorAll('[data-support-open]').length, 1, f);
     // The shared script writes its label into the span; without one it would wipe the cup.
     assert.ok(head.querySelector('[data-support-open] > span.sr-only'), f);

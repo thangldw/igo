@@ -223,6 +223,107 @@ main {
     opacity: 0.45;
   }
 }
+/* The site's shared support dialog, laid out as on thangldw.github.io, in Igo's colors. */
+.support-dialog.coffee {
+  width: min(380px, calc(100% - 32px));
+  padding: 28px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--igo-page);
+  color: var(--igo-ink);
+  box-shadow: none;
+  font: inherit;
+  font-size: 15px;
+}
+.support-dialog.coffee h2 {
+  padding-right: 32px;
+  font-size: 24px;
+  line-height: 1.25;
+}
+.support-dialog.coffee p {
+  margin-top: 8px;
+  color: var(--igo-soft);
+  line-height: 1.6;
+}
+.support-dialog.coffee .support-dialog-close {
+  top: 16px;
+  right: 14px;
+  border-radius: 50%;
+  color: var(--igo-ink);
+}
+.support-dialog.coffee .support-dialog-close:hover {
+  background: var(--igo-panel);
+}
+.support-dialog.coffee :is(button, a):focus-visible {
+  outline-color: var(--igo-ink);
+}
+.coffee-ways {
+  display: flex;
+  gap: 24px;
+  margin: 18px 0 20px;
+  border-bottom: 1px solid var(--igo-line);
+}
+.coffee-ways button {
+  min-height: 44px;
+  margin-bottom: -1px;
+  padding: 0 2px;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  color: var(--igo-soft);
+  font-weight: 600;
+}
+.coffee-ways button[aria-pressed='true'] {
+  border-color: var(--igo-ink);
+  color: var(--igo-ink);
+}
+.coffee-way:not([hidden]) {
+  display: grid;
+  justify-items: center;
+}
+/* A white quiet zone around both codes in either theme. */
+.coffee-way > img,
+.coffee-way .support-qr-crop {
+  box-sizing: border-box;
+  width: 204px;
+  height: 204px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #fff;
+}
+.coffee-way .support-qr-crop {
+  display: grid;
+  place-content: center;
+  padding: 0;
+}
+.coffee-way .support-qr-crop img {
+  width: 220px;
+  max-width: none;
+  height: 220px;
+  clip-path: inset(20px);
+}
+.coffee-way p,
+.support-dialog.coffee .coffee-thanks {
+  font-size: 14px;
+  text-align: center;
+}
+.coffee-go {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 16px;
+  border-radius: 24px;
+  background: var(--igo-ink);
+  color: var(--igo-page);
+  font-weight: 700;
+  text-decoration: none;
+}
+/* A phone cannot scan its own screen; the link does the same job. */
+@media (max-width: 680px), (hover: none) and (pointer: coarse) {
+  .coffee-way .support-qr-crop {
+    display: none;
+  }
+}
 /* Light or dark: a stone that is half white, half black. */
 .theme {
   position: relative;
