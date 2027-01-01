@@ -88,6 +88,8 @@ button {
   cursor: pointer;
   padding: 0;
   touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
 }
 button:disabled {
   cursor: default;
@@ -1050,12 +1052,12 @@ progress::-moz-progress-bar {
   position: relative;
   z-index: 1;
   width: 90%;
-  height: 90%;
+  aspect-ratio: 1;
 }
 .ghost {
   z-index: 1;
   width: 84%;
-  height: 84%;
+  aspect-ratio: 1;
   border-radius: 50%;
   background: #1c2b2a;
   opacity: 0;
@@ -1073,7 +1075,7 @@ progress::-moz-progress-bar {
   position: absolute;
   z-index: 2;
   width: 46%;
-  height: 46%;
+  aspect-ratio: 1;
   display: grid;
   place-items: center;
   border-radius: 50%;
@@ -1106,10 +1108,11 @@ progress::-moz-progress-bar {
   left: 50%;
   transform: translateX(-50%);
 }
+/* Marks on a point take their height from their width: Safari 17 gives a percentage height here 0. */
 .stone {
   z-index: 1;
   width: 92%;
-  height: 92%;
+  aspect-ratio: 1;
   display: grid;
   place-items: center;
   border-radius: 50%;
@@ -1126,7 +1129,7 @@ progress::-moz-progress-bar {
 .stone.last::after {
   content: '';
   width: 34%;
-  height: 34%;
+  aspect-ratio: 1;
   border-radius: 50%;
   background: var(--pink);
 }
@@ -1141,7 +1144,7 @@ progress::-moz-progress-bar {
 .liberty-mark {
   z-index: 2;
   width: 42%;
-  height: 34%;
+  aspect-ratio: 42 / 34;
   border-radius: 50%;
   background: #2456b8;
   border: 2px solid #fff;
@@ -1582,6 +1585,10 @@ legend {
   .goban {
     --fit: calc(100dvh - 280px);
     padding: 16px;
+  }
+  /* A game has only a title and a status line above the board and one row of buttons below. */
+  [data-screen='game'] .goban {
+    --fit: calc(100dvh - 190px);
   }
   .goban.real[data-size='19'] {
     padding: 13px;
