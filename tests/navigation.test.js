@@ -34,15 +34,16 @@ test('each page marks exactly its own item as current', () => {
     );
 });
 
-test('the footer is the one-line signature linking to the author, and offers support', () => {
+test('the header offers support and the footer is the one-line signature linking to the author', () => {
   for (const f of Object.keys(PAGES)) {
     const d = doc(f),
-      foot = d.querySelector('footer');
+      foot = d.querySelector('footer'),
+      head = d.querySelector('header.topbar');
     assert.ok(d.body.hasAttribute('data-support-shared'), f);
     assert.equal(d.querySelectorAll('[data-support-open]').length, 1, f);
     // The shared script writes its label into the span; without one it would wipe the cup.
-    assert.ok(foot.querySelector('[data-support-open] > span.sr-only'), f);
-    assert.ok(foot.querySelector('[data-support-open] > svg'), f);
+    assert.ok(head.querySelector('[data-support-open] > span.sr-only'), f);
+    assert.ok(head.querySelector('[data-support-open] > svg'), f);
     assert.ok(foot.querySelector('a[href="https://thangldw.github.io/"]'), f);
     assert.equal(
       foot.querySelector('.signature').textContent.replace(/\s+/g, ' ').trim(),

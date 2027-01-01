@@ -33,9 +33,20 @@
         <a data-nav="play" href="./index.html?play=1">Chơi với máy</a>
         <a data-nav="review" href="./review.html">Xem lại ván</a>
       </nav>
-      <button class="theme" type="button" data-theme-toggle aria-pressed="false">
-        <span class="sr-only">Nền tối</span>
-      </button>
+      <div class="topbar-actions">
+        <button class="cup" type="button" data-support-open hidden>
+          <span class="sr-only">Mời cà phê</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path
+              d="M4 10h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 11.5h1.5a2.7 2.7 0 0 1 0 5.5H17"
+            />
+            <path class="steam" d="M8.5 7c-1.2-1.4 1.2-2.4 0-4M12.5 7c-1.2-1.4 1.2-2.4 0-4" />
+          </svg>
+        </button>
+        <button class="theme" type="button" data-theme-toggle aria-pressed="false">
+          <span class="sr-only">Nền tối</span>
+        </button>
+      </div>
     </header>
     <main id="main" tabindex="-1">
       <section data-screen="home" class="wrap" hidden>
@@ -233,17 +244,6 @@
       <p class="signature">
         Crafted with care, stay steadfast, stay free ©
         <a href="https://thangldw.github.io/">Thang Luu</a>
-      </p>
-      <p>
-        <button class="cup" type="button" data-support-open hidden>
-          <span class="sr-only">Mời cà phê</span>
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path
-              d="M4 10h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 11.5h1.5a2.7 2.7 0 0 1 0 5.5H17"
-            />
-            <path class="steam" d="M8.5 7c-1.2-1.4 1.2-2.4 0-4M12.5 7c-1.2-1.4 1.2-2.4 0-4" />
-          </svg>
-        </button>
       </p>
     </footer>
     <script type="module" src="./footer.js"></script>

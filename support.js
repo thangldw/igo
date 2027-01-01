@@ -11,7 +11,7 @@ document.addEventListener('click', (event) => {
   if (/** @type {HTMLElement} */ (event.target).closest?.('[data-invite]')) dialog()?.open();
 });
 
-// The footer button belongs to the shared dialog script; hide it when that script is missing.
+// The coffee cup in the header belongs to the shared dialog script; hide it when that script is missing.
 addEventListener('load', () => {
   for (const el of /** @type {NodeListOf<HTMLElement>} */ (
     document.querySelectorAll('[data-support-open]')
