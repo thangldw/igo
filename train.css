@@ -372,7 +372,7 @@
 .eye-marker {
   z-index: 1;
   width: 44%;
-  height: 44%;
+  aspect-ratio: 1;
   border: 3px solid #2c7a45;
   border-radius: 50%;
   background: #d2f3dc;
@@ -382,7 +382,7 @@
   display: grid;
   place-items: center;
   width: 92%;
-  height: 92%;
+  aspect-ratio: 1;
   border-radius: 50%;
   /* Blue, so that a letter is never taken for a stone. */
   background: #2456b8;
