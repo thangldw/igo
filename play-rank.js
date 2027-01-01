@@ -5,21 +5,25 @@ import { readItem, writeItem } from './lesson-storage.js';
 
 export const RANK_KEY = 'igo-rank-v1';
 /**
- * Bot strength per level on 9x9, measured in December 2026. In positions from 104 ranked OGS games,
- * each bot chose a move and the network, with search, judged how much it gave away compared with the
- * rated players. The three rule-based bots gave away more than the weakest players there (below 25
- * kyu); the two Monte Carlo bots came out near 27 kyu (95% range 20 to beyond 30). The network's own
- * policy came out near 1 kyu, entered here as 4 kyu because the judge shares its blind spots.
- * `netpro` is too close to the judge to be measured; it is entered a little above `net`.
+ * Bot strength per level on 9x9, weakest first. Rough figures from two measurements (December 2026):
+ * - In positions from 104 ranked OGS games, the network judged how much each bot's move gave away
+ *   compared with the rated player's. This sets the scale for the levels that use the network.
+ * - The bots played whole games against each other. This places `search`, `mcts` and `master`, which
+ *   the first method rated far too low: they give away a little often but seldom blunder.
+ * `net` is entered below its measured 1 kyu, as the judge is the same network; `netpro` is a guess.
  */
 export const BOT_RATING = {
   easy: 0,
-  basic: 100,
-  search: 150,
-  mcts: 300,
-  master: 350,
-  net: 2600,
-  netpro: 2900,
+  basic: 300,
+  search: 600,
+  net20: 1000,
+  mcts: 1600,
+  net13: 1700,
+  master: 1800,
+  net10: 2000,
+  net7: 2300,
+  net: 2800,
+  netpro: 3100,
 };
 const START = 500;
 /** Ranks one handicap stone is worth, as in the OGS rating formula: more on smaller boards. */
@@ -80,10 +84,8 @@ export function dayStreak(results, now = Date.now()) {
 /** @param {GameResult[]} results @param {string} level */
 export function suggestion(results, level) {
   const recent = results.filter((g) => g.level === level).slice(-3);
-  const order = ['easy', 'basic', 'search', 'mcts', 'master', 'net', 'netpro'],
+  const order = Object.keys(BOT_RATING),
     next = order[order.indexOf(level) + 1];
-  if (recent.length === 3 && recent.every((g) => g.won) && next === 'net')
-    return 'Bạn thắng 3 ván liền ở mức này. Máy AI mạnh hơn hẳn: thử nhận chấp 4–5 quân trên bàn 9×9.';
   if (recent.length === 3 && recent.every((g) => g.won) && next)
     return 'Bạn thắng 3 ván liền ở mức này. Thử mức máy cao hơn.';
   if (recent.length === 3 && recent.every((g) => !g.won))

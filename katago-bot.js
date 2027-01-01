@@ -1,6 +1,6 @@
 // Move choice from the KataGo policy network: the most likely legal move, passing when the net
 // prefers to pass and the opponent has just passed (otherwise the game would end by a blunder).
-import { move, score } from './engine.js';
+import { move, neighbors, score } from './engine.js';
 import { evaluate, features, parseNet } from './katago-net.js';
 
 export const NET_URL = './models/kata1-b6c96.txt.gz';
@@ -22,26 +22,54 @@ export function loadNet(url = NET_URL) {
   return loading;
 }
 
+/** Moves this much less likely than the best (in log units) are never picked, even by a weak level. */
+const SPREAD = 9;
+
 /**
+ * The most likely move, or with a temperature a random one weighted by likelihood: the higher the
+ * temperature, the more often a poor but plausible move is chosen. That gives the weaker levels.
  * @param {ReturnType<typeof parseNet>} net @param {number[]} board @param {number} n
  * @param {number} color @param {string[]} history @param {number[]} recent @param {number} komi
+ * @param {{ temperature?: number, random?: () => number }} [opts]
  * @returns {{ point: number, winrate: number }}
  */
-export function netMove(net, board, n, color, history, recent, komi) {
+export function netMove(
+  net,
+  board,
+  n,
+  color,
+  history,
+  recent,
+  komi,
+  { temperature = 0, random = Math.random } = {}
+) {
   const { policy, winrate } = evaluate(net, features(board, n, color, recent, komi), n),
     area = n * n,
     order = [...policy.keys()].sort((a, b) => policy[b] - policy[a]);
-  const opponentPassed = recent.length > 0 && recent[recent.length - 1] === -1;
+  const opponentPassed = recent.length > 0 && recent[recent.length - 1] === -1,
+    late = board.filter(Boolean).length > area / 2;
+  /** @type {{ point: number, weight: number }[]} */
+  const picks = [];
+  let top = -Infinity,
+    total = 0;
   for (const p of order) {
     if (p === area) {
-      if (opponentPassed || recent.length > area / 2) return { point: -1, winrate };
+      // Once passing makes sense, moves the network likes less than a pass only do harm.
+      if (opponentPassed || late) break;
       continue;
     }
-    if (board[p]) continue;
-    const r = move(board, p, color, n, history);
-    if (!r.error) return { point: p, winrate };
+    if (policy[p] < top - SPREAD) break;
+    if (board[p] || move(board, p, color, n, history).error) continue;
+    if (!temperature) return { point: p, winrate };
+    if (!picks.length) top = policy[p];
+    else if (neighbors(p, n).every((q) => board[q] === color)) continue; // its own eye
+    const weight = Math.exp((policy[p] - top) / temperature);
+    picks.push({ point: p, weight });
+    total += weight;
   }
-  return { point: -1, winrate };
+  let at = random() * total;
+  for (const pick of picks) if ((at -= pick.weight) <= 0) return { point: pick.point, winrate };
+  return { point: picks[0]?.point ?? -1, winrate };
 }
 
 /**

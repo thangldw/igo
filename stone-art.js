@@ -12,6 +12,11 @@ const EXTRAS = /** @type {Record<string, string>} */ ({
     '<path d="M27 15l5-19 12 10 6-15 6 15 12-10 5 19z" fill="#ffc400" stroke="#8a5a1c" stroke-width="3" stroke-linejoin="round"/>',
   antenna:
     '<path d="M50 5v-15" stroke="#5546b4" stroke-width="5"/><circle cx="50" cy="-13" r="7" fill="#ff5f8f"/>',
+  sprout:
+    '<path d="M50 4v-9" stroke="#3f9b57" stroke-width="5"/><path d="M50-4q-18 2-20-13 17-1 20 13zM50-4q18 2 20-13-17-1-20 13z" fill="#6cc87e"/>',
+  bud: '<path d="M50 4v-8" stroke="#3f9b57" stroke-width="5"/><path d="M50-1q-15-8 0-21 15 13 0 21z" fill="#ff8fb0" stroke="#c93b6c" stroke-width="2"/>',
+  flower:
+    '<path d="M50 5v-6" stroke="#3f9b57" stroke-width="5"/><g fill="#ff8fb0"><circle cx="50" cy="-15" r="6"/><circle cx="58" cy="-9" r="6"/><circle cx="55" cy="0" r="6"/><circle cx="45" cy="0" r="6"/><circle cx="42" cy="-9" r="6"/></g><circle cx="50" cy="-7" r="5" fill="#ffc400"/>',
 });
 
 /**

@@ -23,7 +23,9 @@ self.onmessage = async ({ data }) => {
           ? netSearch(net, data.board, data.size, 2, data.history, data.recent, data.komi, {
               timeMs: data.timeMs,
             })
-          : netMove(net, data.board, data.size, 2, data.history, data.recent, data.komi)
+          : netMove(net, data.board, data.size, 2, data.history, data.recent, data.komi, {
+              temperature: data.temperature,
+            })
       );
       return;
     }
