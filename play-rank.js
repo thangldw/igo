@@ -25,6 +25,20 @@ export const BOT_RATING = {
   net: 2800,
   netpro: 3100,
 };
+/**
+ * The Monte Carlo bots lose strength on bigger boards. `mcts` won 28 of 33 games against `net20` on
+ * 13x13 but only 6 of 18 on 19x19; `master` is assumed to stay two ranks above it.
+ */
+const ON_BOARD = /** @type {Record<number, Record<string, number>>} */ ({
+  13: { mcts: 1300, master: 1500 },
+  19: { mcts: 900, master: 1100 },
+});
+/** @param {string} level @param {number} size */
+export const botRating = (level, size) =>
+  ON_BOARD[size]?.[level] ?? BOT_RATING[/** @type {keyof typeof BOT_RATING} */ (level)] ?? 300;
+/** Levels from weakest to strongest on this board. @param {number} size */
+export const levelOrder = (size) =>
+  Object.keys(BOT_RATING).sort((a, b) => botRating(a, size) - botRating(b, size));
 const START = 500;
 /** Ranks one handicap stone is worth, as in the OGS rating formula: more on smaller boards. */
 const STONE_RANKS = /** @type {Record<number, number>} */ ({ 9: 6, 13: 3, 19: 1 });
@@ -53,7 +67,7 @@ export function ratingFrom(results) {
   let r = START,
     games = 0;
   for (const g of results) {
-    const base = BOT_RATING[/** @type {keyof typeof BOT_RATING} */ (g.level)] ?? 300,
+    const base = botRating(g.level, g.size),
       opponent = base - (g.handicap ? g.handicap - 0.5 : 0) * (STONE_RANKS[g.size] ?? 1) * 100,
       expected = 1 / (1 + 10 ** ((opponent - r) / 400)),
       weight = g.size >= 19 ? 1.4 : g.size >= 13 ? 1.2 : 1,
