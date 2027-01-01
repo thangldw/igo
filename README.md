@@ -47,7 +47,7 @@ The eleven computer levels were placed in December 2026 with two measurements on
 | Máy AI                | 2 kyu                              |
 | Máy AI đọc sâu        | stronger than Máy AI, not measured |
 
-Expect errors of several kyu, more at the weak end. The judge is the same network that plays the AI levels, and no level has played rated people. On 13×13 and 19×19 the levels have not been measured.
+Expect errors of several kyu, more at the weak end. The judge is the same network that plays the AI levels, and no level has played rated people. On 13×13 the order is the same. On 19×19, Mạnh and Rất mạnh drop to about 20 kyu (Mạnh lost 12 of 18 games to AI Mầm), while the AI levels seem to keep their strength.
 
 Stage labels in training (30 kyu to 3 dan) are study goals and are not calibrated.
 

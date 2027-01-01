@@ -1,8 +1,7 @@
 // Today's session and the six phases on the home page.
 import { PHASES, PHASE_SESSIONS, nextOpponent, phaseAt, sessionsBefore, steps } from './coach.js';
 import { loadCoach } from './coach-store.js';
-import { LEVELS } from './opponents.js';
-import { loadResults } from './play-rank.js';
+import { levelOrder, loadResults } from './play-rank.js';
 import { gameInProgress } from './game-setup.js';
 
 const $ = (/** @type {string} */ id) => /** @type {any} */ (document.getElementById(id));
@@ -13,10 +12,7 @@ function target(id, size, lesson) {
   if (id === 'cards') return { href: './train.html?mode=today', label: 'Giải thẻ hôm nay' };
   if (id === 'review') return { href: '?play=1&view=game', label: 'Sửa lỗi trong ván' };
   if (gameInProgress()) return { href: '?play=1&view=game', label: 'Đánh tiếp ván dở' };
-  const level = nextOpponent(
-    loadResults(),
-    LEVELS.map((l) => l.id)
-  );
+  const level = nextOpponent(loadResults(), levelOrder(size));
   return { href: `?play=1&size=${size}&level=${level}`, label: `Chơi một ván ${size}×${size}` };
 }
 

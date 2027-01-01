@@ -1,6 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BOT_RATING, ratingFrom, rankName, dayStreak, suggestion, gameId } from '../play-rank.js';
+import {
+  BOT_RATING,
+  botRating,
+  levelOrder,
+  ratingFrom,
+  rankName,
+  dayStreak,
+  suggestion,
+  gameId,
+} from '../play-rank.js';
 
 const g = (level, won, extra = {}) => ({
   id: String(Math.random()),
@@ -30,6 +39,13 @@ test('rating rises with wins against stronger levels and falls with losses', () 
 test('a handicap stone counts for more on a smaller board', () => {
   const win = (size) => ratingFrom([g('net', true, { size, handicap: 5 })]) - ratingFrom([]);
   assert.ok(win(9) < win(13) && win(13) < win(19));
+});
+
+test('the Monte Carlo levels count for less on 19x19, and the order of levels follows', () => {
+  assert.ok(botRating('mcts', 19) < botRating('net20', 19));
+  assert.ok(botRating('mcts', 9) > botRating('net20', 9));
+  assert.deepEqual(levelOrder(9), Object.keys(BOT_RATING));
+  assert.deepEqual([...levelOrder(19)].sort(), Object.keys(BOT_RATING).sort());
 });
 
 test('bot ratings rise with every level', () => {
